@@ -236,23 +236,45 @@
       </div>
 
       <!-- Легенда подсветки для Линии дня -->
-      <div id="dailyLegendBar" class="px-3 py-2 bg-slate-950/60 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="inline-flex items-center gap-1.5 text-emerald-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Приоритет (N ≥ 7)
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-amber-300">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Рабочая выборка (N = 3..6)
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-slate-400">
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span> Мало данных (N &lt; 3)
-          </span>
+      <div id="dailyLegendBar" class="px-3 py-2 bg-slate-950/60 border-b border-slate-800/80 space-y-2 text-[11px]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Приоритет (N ≥ 7)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Рабочая выборка (N = 3..6)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-fuchsia-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span> Тренд X ≥ 45%
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-fuchsia-300 select-none">
+              <input id="onlyDrawTrendCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-fuchsia-500 focus:ring-0" />
+              <span>🔥 Только тренды X</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+              <input id="onlyPriorityCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+              <span>Только с совпадениями (N ≥ 3)</span>
+            </label>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
-            <input id="onlyPriorityCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
-            <span>Только с совпадениями (N ≥ 3)</span>
-          </label>
+
+        <!-- Панель автосканера результатов и массового переноса в историю -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="scanResultsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold border border-amber-500/40 transition">
+              ⚡ Сканер результатов
+            </button>
+            <button id="commitAllScannedBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow-md shadow-emerald-500/20">
+              📥 В ИСТОРИЮ (<span id="scannedReadyCount">0</span>)
+            </button>
+            <button id="clearScannedBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Сбросить найденное
+            </button>
+          </div>
+          <span id="scanStatusText" class="text-[11px] text-slate-400"></span>
         </div>
       </div>
 
@@ -389,6 +411,23 @@
       kickoffMap = {};
     }
 
+    let pendingResultsMap = {};
+    try {
+      pendingResultsMap = JSON.parse(localStorage.getItem("bb_pending_results") || "{}");
+    } catch (_) {
+      pendingResultsMap = {};
+    }
+
+    function savePendingResultsMap() {
+      try {
+        localStorage.setItem("bb_pending_results", JSON.stringify(pendingResultsMap));
+      } catch (_) {}
+    }
+
+    function getMatchKey(row) {
+      return `${(row["команда1"] || "").trim()}|${(row["команда2"] || "").trim()}`;
+    }
+
     function saveKickoffMap() {
       try {
         localStorage.setItem("bb_kickoff_map", JSON.stringify(kickoffMap));
@@ -396,7 +435,7 @@
     }
 
     function getKickoffLabel(row) {
-      const k = `${(row["команда1"] || "").trim()}|${(row["команда2"] || "").trim()}`;
+      const k = getMatchKey(row);
       return row._kickoff || kickoffMap[k] || "";
     }
 
@@ -572,7 +611,7 @@
       let res = "Х";
       if (g1 > g2) res = "П1";
       else if (g2 > g1) res = "П2";
-      return { g1, g2, total: g1 + g2, res, oz: g1 > 0 && g2 > 0 };
+      return { g1, g2, total: g1 + g2, res, oz: g1 > 0 && g2 > 0, norm: `${g1}-${g2}` };
     }
 
     function tenthRange(val) {
@@ -640,8 +679,51 @@
       const valid = rows.map(r => parseScore(r["исход"])).filter(Boolean);
       const n = valid.length;
       if (n === 0) {
-        return { n: 0, rec: "—", p1Pct: 0, xPct: 0, p2Pct: 0, dc1x: 0, dcx2: 0, tbPct: 0, ozPct: 0, c1: 0, cx: 0, c2: 0, tb25: 0, oz: 0, topScores: "—" };
+        return { n: 0, rec: "—", isDrawTrend: false, isLowDrawTrend: false, p1Pct: 0, xPct: 0, p2Pct: 0, dc1x: 0, dcx2: 0, tbPct: 0, ozPct: 0, c1: 0, cx: 0, c2: 0, tb25: 0, oz: 0, topScores: "—" };
       }
+      const c1 = valid.filter(s => s.res === "П1").length;
+      const cx = valid.filter(s => s.res === "Х").length;
+      const c2 = valid.filter(s => s.res === "П2").length;
+      const tb25 = valid.filter(s => s.total > 2.5).length;
+      const oz = valid.filter(s => s.oz).length;
+
+      const p1Pct = Math.round((c1 / n) * 100);
+      const xPct = Math.round((cx / n) * 100);
+      const p2Pct = Math.round((c2 / n) * 100);
+      const dc1x = Math.round(((c1 + cx) / n) * 100);
+      const dcx2 = Math.round(((c2 + cx) / n) * 100);
+      const tbPct = Math.round((tb25 / n) * 100);
+      const ozPct = Math.round((oz / n) * 100);
+
+      const scoreFreq = {};
+      valid.forEach(s => {
+        scoreFreq[s.norm] = (scoreFreq[s.norm] || 0) + 1;
+      });
+      const topScores = Object.entries(scoreFreq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([s, cnt]) => `${s} (${cnt})`)
+        .join(", ");
+
+      const lowDrawsCount = (scoreFreq["0-0"] || 0) + (scoreFreq["1-1"] || 0);
+      const isDrawTrend = n >= 3 && xPct >= 45;
+      const isLowDrawTrend = isDrawTrend && lowDrawsCount >= 2;
+
+      let rec = "Наблюдение";
+      if (isLowDrawTrend) rec = `🔥 НИЧЬЯ X (${xPct}%) · 0-0/1-1`;
+      else if (isDrawTrend) rec = `🔥 НИЧЬЯ X (${xPct}%)`;
+      else if (p1Pct >= 75) rec = n >= 3 ? "П1" : "П1 / Ф1(0)";
+      else if (p2Pct >= 75) rec = n >= 3 ? "П2" : "П2 / Ф2(0)";
+      else if (dc1x >= 75 && p2Pct === 0) rec = "1Х (0% пор.)";
+      else if (dcx2 >= 75 && p1Pct === 0) rec = "Х2 (0% поб.)";
+      else if (dc1x >= 70) rec = "1Х / Ф1(0)";
+      else if (dcx2 >= 70) rec = "Х2 / Ф2(0)";
+      else if (tbPct >= 75) rec = "ТБ 2.5";
+      else if (tbPct <= 25) rec = "ТМ 2.5";
+      else if (ozPct >= 75) rec = "ОЗ — Да";
+
+      return { n, rec, isDrawTrend, isLowDrawTrend, p1Pct, xPct, p2Pct, dc1x, dcx2, tbPct, ozPct, c1, cx, c2, tb25, oz, topScores };
+    }
       const c1 = valid.filter(s => s.res === "П1").length;
       const cx = valid.filter(s => s.res === "Х").length;
       const c2 = valid.filter(s => s.res === "П2").length;
@@ -779,10 +861,23 @@
       const tbody = document.getElementById("tableBody");
       const autoExpandX = document.getElementById("autoExpandX").checked;
       const onlyPriority = document.getElementById("onlyPriorityCheck").checked;
+      const onlyDrawTrend = document.getElementById("onlyDrawTrendCheck").checked;
+
+      const readyKeys = Object.keys(pendingResultsMap).filter(k => upcomingRows.some(r => getMatchKey(r) === k));
+      const commitAllBtn = document.getElementById("commitAllScannedBtn");
+      const clearScannedBtn = document.getElementById("clearScannedBtn");
+      document.getElementById("scannedReadyCount").textContent = readyKeys.length;
+      if (readyKeys.length > 0) {
+        commitAllBtn.classList.remove("hidden");
+        clearScannedBtn.classList.remove("hidden");
+      } else {
+        commitAllBtn.classList.add("hidden");
+        clearScannedBtn.classList.add("hidden");
+      }
 
       thead.innerHTML = `
         <tr>
-          <th class="sticky-col-match bg-slate-800 px-3 py-2.5 font-semibold min-w-[195px] border-r border-slate-700/80">Предстоящий матч / Время</th>
+          <th class="sticky-col-match bg-slate-800 px-3 py-2.5 font-semibold min-w-[205px] border-r border-slate-700/80">Предстоящий матч / Исход</th>
           <th class="px-2.5 py-2.5 font-semibold text-center">Совп. (N)</th>
           <th class="px-2.5 py-2.5 font-semibold text-center">Сигнал</th>
           <th class="px-2.5 py-2.5 font-semibold text-center">П1</th>
@@ -822,20 +917,28 @@
           autoExpandX
         });
         const stats = computeStats(matches);
-        return { row, origIdx, matches, mode, stats };
+        const pendingRes = pendingResultsMap[getMatchKey(row)] || null;
+        return { row, origIdx, matches, mode, stats, pendingRes };
       });
 
       if (onlyPriority) {
         enriched = enriched.filter(item => item.stats.n >= 3);
       }
+      if (onlyDrawTrend) {
+        enriched = enriched.filter(item => item.stats.isDrawTrend);
+      }
 
-      enriched.sort((a, b) => b.stats.n - a.stats.n);
+      enriched.sort((a, b) => {
+        if (Boolean(b.pendingRes) !== Boolean(a.pendingRes)) return b.pendingRes ? 1 : -1;
+        if (b.stats.isDrawTrend !== a.stats.isDrawTrend) return b.stats.isDrawTrend ? 1 : -1;
+        return b.stats.n - a.stats.n;
+      });
 
-      document.getElementById("filterModeBadge").textContent = `Линия дня: ${enriched.length} игр (отсортировано по N)`;
+      document.getElementById("filterModeBadge").textContent = `Линия дня: ${enriched.length} игр (найдено счетов: ${readyKeys.length})`;
       tbody.innerHTML = "";
 
       enriched.forEach((item, listIdx) => {
-        const { row, matches, mode, stats } = item;
+        const { row, matches, mode, stats, pendingRes } = item;
         const n = stats.n;
         const isExpanded = expandedDailyIndex === listIdx;
         const kickoff = getKickoffLabel(row);
@@ -844,15 +947,24 @@
         let stickyBg = "bg-slate-900";
         let nBadgeClass = "bg-slate-800 text-slate-400 border-slate-700";
 
-        if (n >= 7) {
+        if (pendingRes) {
+          rowBg = "bg-sky-950/40 hover:bg-sky-950/60 border-l-4 border-l-sky-400";
+          nBadgeClass = n >= 7 ? "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold" : "bg-sky-500/20 text-sky-300 border-sky-500/40 font-semibold";
+        } else if (stats.isDrawTrend) {
+          rowBg = "bg-fuchsia-950/35 hover:bg-fuchsia-950/55 border-l-4 border-l-fuchsia-500";
+          nBadgeClass = "bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-500/50 font-bold";
+        } else if (n >= 7) {
           rowBg = "bg-emerald-950/35 hover:bg-emerald-950/55 border-l-4 border-l-emerald-500";
-          stickyBg = "bg-slate-900";
           nBadgeClass = "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold";
         } else if (n >= 3) {
           rowBg = "bg-amber-950/25 hover:bg-amber-950/40 border-l-4 border-l-amber-500";
-          stickyBg = "bg-slate-900";
           nBadgeClass = "bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold";
         }
+
+        const signalColor = stats.isDrawTrend ? "text-fuchsia-300" : (n >= 3 ? "text-emerald-300" : "text-slate-400");
+        const scannedBadge = pendingRes
+          ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold text-[11px]">⚽ ${pendingRes.score}${pendingRes.ht ? ` (${pendingRes.ht})` : ""}</div>`
+          : "";
 
         const tr = document.createElement("tr");
         tr.className = `${rowBg} cursor-pointer transition select-none`;
@@ -863,6 +975,7 @@
                 ${kickoff ? `<div class="text-[10px] font-medium text-sky-400 mb-0.5">${kickoff}</div>` : ""}
                 <div class="font-semibold text-slate-100 leading-tight">${row["команда1"] || "—"}</div>
                 <div class="text-slate-400 text-[11px] leading-tight">${row["команда2"] || "—"}</div>
+                ${scannedBadge}
               </div>
               <span class="text-slate-400 text-xs">${isExpanded ? "▲" : "▼"}</span>
             </div>
@@ -870,7 +983,7 @@
           <td class="px-2.5 py-2.5 text-center">
             <span class="px-2 py-0.5 rounded-full text-[11px] border ${nBadgeClass}">N=${n}</span>
           </td>
-          <td class="px-2.5 py-2.5 text-center font-bold ${n >= 3 ? "text-emerald-300" : "text-slate-400"}">${stats.rec}</td>
+          <td class="px-2.5 py-2.5 text-center font-bold ${signalColor}">${stats.rec}</td>
           <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["победа_первого"] ?? "—"}</td>
           <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["ничья"] ?? "—"}</td>
           <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["победа_второго"] ?? "—"}</td>
@@ -918,14 +1031,17 @@
           detailTd.colSpan = 13;
           detailTd.className = "p-2.5 sm:p-3 border-y border-emerald-500/30 space-y-2.5";
 
+          const preScore = pendingRes ? pendingRes.score : "";
+          const preHt = pendingRes ? (pendingRes.ht || "") : "";
+
           const closeBoxHtml = `
             <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
               <div class="text-[11px] text-slate-300">
-                <span class="font-semibold text-white">Матч закончился?</span> Внесите итоговый счёт, чтобы перенести игру в историю:
+                <span class="font-semibold text-white">${pendingRes ? "Сканер нашёл исход — проверьте перед отправкой в историю:" : "Матч закончился?"}</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <input type="text" placeholder="Счёт (напр. 2-1)" class="score-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-xs text-white focus:border-emerald-500 focus:outline-none" />
-                <input type="text" placeholder="Таймы (1-0/1-1)" class="ht-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none" />
+                <input type="text" value="${preScore}" placeholder="Счёт (напр. 2-1)" class="score-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+                <input type="text" value="${preHt}" placeholder="Таймы (1-0/1-1)" class="ht-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none" />
                 <button type="button" class="save-score-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
                   В историю ✓
                 </button>
@@ -940,7 +1056,7 @@
               const sc = parseScore(m["исход"]);
               const zBg = idx % 2 === 0 ? "bg-slate-900" : "bg-slate-800/50";
               const cP1 = sc && sc.res === "П1" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-              const cX = sc && sc.res === "Х" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+              const cX = sc && sc.res === "Х" ? "bg-fuchsia-600/35 text-fuchsia-200 font-bold" : "";
               const cP2 = sc && sc.res === "П2" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
               const line = m["тотал_линия"] ? Number(m["тотал_линия"]) : 2.5;
               const cTm = sc && m["тм_кф"] && sc.total < line ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
@@ -970,7 +1086,7 @@
               <div class="rounded-xl border border-slate-800 overflow-hidden">
                 <div class="px-3 py-1.5 bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
                   <span>Совпадения в базе для <b>${row["команда1"]} — ${row["команда2"]}</b> (${mode})</span>
-                  <span class="text-emerald-400 font-semibold">П1: ${stats.p1Pct}% · Х: ${stats.xPct}% · П2: ${stats.p2Pct}% · ТБ2.5: ${stats.tbPct}%</span>
+                  <span class="text-emerald-400 font-semibold">П1: ${stats.p1Pct}% · Х: ${stats.xPct}% · П2: ${stats.p2Pct}% · Топ счета: ${stats.topScores}</span>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-left border-collapse text-[11px]">
@@ -1102,196 +1218,197 @@
       row["исход"] = scoreStr;
       if (htStr) row["тайм1/2"] = htStr;
       expandedDailyIndex = null;
-      rebuildPartitions();
-      dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
-      showToast(`Счёт ${scoreStr} сохранён — матч перенесён в историю!`, "ok");
-      renderDailyRadar();
-    }
+    async function settleUpcomingRow(row, scoreStr, htStr, silent = false) {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+      const patchBody = { "исход": scoreStr };
+      if (htStr) patchBody["тайм1/2"] = htStr;
 
-    function runManualFilter() {
-      const thead = document.getElementById("tableHead");
-      const tbody = document.getElementById("tableBody");
-
-      thead.innerHTML = `
-        <tr>
-          <th class="sticky-col-match bg-slate-800 px-3 py-2.5 font-semibold min-w-[175px] border-r border-slate-700/80">Пари (Матч)</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">Счёт</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">1ТМ</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">П1</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">Х</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">П2</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">Ф1(0)</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">Ф2(0)</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">Тот</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">ТМ</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">ТБ</th>
-          <th class="px-2.5 py-2.5 font-semibold text-center">ОЗ-Да</th>
-          <th class="px-2.5 py-2.5 font-semibold text-slate-400">Турнир</th>
-        </tr>
-      `;
-
-      const p1 = parseFloat(document.getElementById("qP1").value);
-      const x = parseFloat(document.getElementById("qX").value);
-      const p2 = parseFloat(document.getElementById("qP2").value);
-      const f1 = parseFloat(document.getElementById("qF1").value);
-      const f2 = parseFloat(document.getElementById("qF2").value);
-      const tot = parseFloat(document.getElementById("qTot").value);
-      const tm = parseFloat(document.getElementById("qTm").value);
-      const tb = parseFloat(document.getElementById("qTb").value);
-      const autoExpandX = document.getElementById("autoExpandX").checked;
-
-      const { matches, mode } = findMatchesForOdds({ p1, x, p2, f1, f2, tot, tm, tb, autoExpandX });
-      currentMatches = matches;
-      lastModeText = mode;
-      currentContextTitle = `Ручной фильтр (${[p1, x, p2].filter(v => !isNaN(v)).join(" / ") || "кэфы"})`;
-
-      document.getElementById("filterModeBadge").textContent = mode;
-      renderManualTable(matches);
-      renderAnalysisPanel(matches, currentContextTitle, mode);
-    }
-
-    function renderManualTable(rows) {
-      const tbody = document.getElementById("tableBody");
-      if (!rows.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="13" class="px-4 py-8 text-center text-slate-400">
-              Совпадений не найдено. Введите коэффициенты в поля ниже или нажмите «Очистить кф» для возврата в «Линию дня».
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = "";
-      rows.forEach((row, idx) => {
-        const sc = parseScore(row["исход"]);
-        const zebraBg = idx % 2 === 0 ? "bg-slate-900" : "bg-slate-800/55";
-        const cellP1 = sc && sc.res === "П1" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-        const cellX = sc && sc.res === "Х" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-        const cellP2 = sc && sc.res === "П2" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-        const line = row["тотал_линия"] ? Number(row["тотал_линия"]) : 2.5;
-        const cellTm = sc && row["тм_кф"] && sc.total < line ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-        const cellTb = sc && row["тб_кф"] && sc.total > line ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-        const cellOz = sc && row["оз_да"] && sc.oz ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
-
-        const tr = document.createElement("tr");
-        tr.className = `${zebraBg} hover:bg-slate-700/50 transition`;
-        tr.innerHTML = `
-          <td class="sticky-col-match ${idx % 2 === 0 ? "bg-slate-900" : "bg-slate-800"} px-3 py-2 border-r border-slate-800">
-            <div class="font-medium text-slate-100 leading-tight">${row["команда1"] || "—"}</div>
-            <div class="text-slate-400 text-[11px] leading-tight">${row["команда2"] || "—"}</div>
-          </td>
-          <td class="px-2.5 py-2 text-center font-bold ${sc ? "text-white" : "text-amber-400"}">${row["исход"] || "—"}</td>
-          <td class="px-2.5 py-2 text-center text-slate-300">${row["тайм1/2"] || "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellP1}">${row["победа_первого"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellX}">${row["ничья"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellP2}">${row["победа_второго"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center">${row["ф1_0"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center">${row["ф2_0"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center text-slate-400">${row["тотал_линия"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellTm}">${row["тм_кф"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellTb}">${row["тб_кф"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-center ${cellOz}">${row["оз_да"] ?? "—"}</td>
-          <td class="px-2.5 py-2 text-slate-400 text-[11px]">${row["турнир"] || "—"}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderAnalysisPanel(rows, title, mode) {
-      document.getElementById("analysisTitle").textContent = title || "Анализ выборки и рекомендация";
-      const badge = document.getElementById("sampleSizeBadge");
-      const recBadge = document.getElementById("recMainBet");
-      const summaryEl = document.getElementById("analysisSummary");
-      const stats = computeStats(rows);
-
-      badge.textContent = `Выборка: ${stats.n} (${mode})`;
-
-      if (stats.n === 0) {
-        ["statP1", "statX", "statP2", "statDC", "statTB", "statOZ"].forEach(id => {
-          document.getElementById(id).textContent = "—";
-        });
-        recBadge.textContent = "Ставка: нет данных";
-        summaryEl.textContent = "По выбранному матчу или фильтру совпадений в базе пока нет.";
-        return;
-      }
-
-      document.getElementById("statP1").textContent = `${stats.p1Pct}% (${stats.c1})`;
-      document.getElementById("statX").textContent = `${stats.xPct}% (${stats.cx})`;
-      document.getElementById("statP2").textContent = `${stats.p2Pct}% (${stats.c2})`;
-      document.getElementById("statDC").textContent = `${stats.dc1x}% / ${stats.dcx2}%`;
-      document.getElementById("statTB").textContent = `${stats.tbPct}% (${stats.tb25})`;
-      document.getElementById("statOZ").textContent = `${stats.ozPct}% (${stats.oz})`;
-
-      recBadge.textContent = `Сигнал: ${stats.rec}`;
-      summaryEl.innerHTML = `Найдено <b>${stats.n}</b> сыгранных аналогов (${mode}). Распределение: <b>П1 — ${stats.p1Pct}%</b>, <b>Х — ${stats.xPct}%</b>, <b>П2 — ${stats.p2Pct}%</b>. Двойной шанс: <b>1Х — ${stats.dc1x}%</b>, <b>Х2 — ${stats.dcx2}%</b>. ТБ 2.5 пробивался в <b>${stats.tbPct}%</b>, ОЗ — в <b>${stats.ozPct}%</b>. Частые счета: <b>${stats.topScores || "разные"}</b>.`;
-    }
-
-    function parseGoalooRaw(rawText) {
-      const blocks = rawText.split(/\[\]: Back/);
-      const matchMap = new Map();
-
-      blocks.forEach(block => {
-        const tourM = block.match(/\[\$2\]:\s*(.+)/);
-        const t1M = block.match(/\[\$3\]:\s*(.+)/);
-        const dtM = block.match(/\[\$4\]:\s*(.+)/);
-        const t2M = block.match(/\[\$6\]:\s*(.+)/);
-        const pinM = block.match(/\[\$\d+\]:\s*Pinnacle\s*\n\s*([+-]?[0-9.]+)\s*\n\s*([+-]?[0-9./]+)\s*\n\s*([+-]?[0-9.]+)/);
-
-        if (!tourM || !t1M || !t2M || !pinM) return;
-
-        const tour = tourM[1].trim();
-        const t1 = t1M[1].trim();
-        const t2 = t2M[1].trim();
-        const kickoff = dtM ? dtM[1].trim() : "";
-        const v1 = parseFloat(pinM[1]);
-        const vMidRaw = pinM[2].trim();
-        const v2 = parseFloat(pinM[3]);
-
-        if (isNaN(v1) || isNaN(v2)) return;
-
-        const matchKey = `${tour}|${t1}|${t2}`;
-        const isFT = /\nFT\n/.test(block);
-        let finalScore = null;
-        let htSplit = null;
-
-        if (isFT) {
-          const ftScoreM = block.match(/\nFT\n[\s\S]{0,120}?\n(\d+)\s*-\s*(\d+)\n/);
-          if (ftScoreM) {
-            finalScore = `${ftScoreM[1]}-${ftScoreM[2]}`;
-            const htM = block.match(/\((\d+)\s*-\s*(\d+)\)/);
-            if (htM) {
-              const g1 = parseInt(ftScoreM[1], 10);
-              const g2 = parseInt(ftScoreM[2], 10);
-              const h1 = parseInt(htM[1], 10);
-              const h2 = parseInt(htM[2], 10);
-              if (g1 >= h1 && g2 >= h2) {
-                htSplit = `${h1}-${h2}/${g1 - h1}-${g2 - h2}`;
-              }
-            }
+      if (ref && key) {
+        try {
+          const params = new URLSearchParams();
+          if (row.id !== undefined && row.id !== null) {
+            params.append("id", `eq.${row.id}`);
+          } else {
+            params.append("команда1", `eq.${row["команда1"]}`);
+            params.append("команда2", `eq.${row["команда2"]}`);
+            params.append("победа_первого", `eq.${row["победа_первого"]}`);
+            params.append("ничья", `eq.${row["ничья"]}`);
+            params.append("победа_второго", `eq.${row["победа_второго"]}`);
           }
+          const url = `https://${ref}.supabase.co/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B?${params.toString()}`;
+          const res = await fetch(url, {
+            method: "PATCH",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(patchBody)
+          });
+          if (!res.ok) throw new Error(await res.text());
+        } catch (err) {
+          if (!silent) showToast(`Ошибка обновления счёта в Supabase: ${err.message}`, "err");
+          return false;
+        }
+      }
+
+      row["исход"] = scoreStr;
+      if (htStr) row["тайм1/2"] = htStr;
+      delete pendingResultsMap[getMatchKey(row)];
+      savePendingResultsMap();
+
+      if (!silent) {
+        expandedDailyIndex = null;
+        rebuildPartitions();
+        dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+        showToast(`Счёт ${scoreStr} сохранён — матч перенесён в историю!`, "ok");
+        renderDailyRadar();
+      }
+      return true;
+    }
+
+    function normalizeTeamName(name) {
+      return String(name || "")
+        .toLowerCase()
+        .replace(/\b(fc|cf|sc|ac|afc|fk|sk|cd|ca|ud|rcd|club|athletic|united|city|rovers|wanderers|albion|hotspur|deportivo|real|sporting|racing)\b/g, " ")
+        .replace(/[^a-zа-я0-9]+/gi, " ")
+        .trim();
+    }
+
+    function teamsMatch(dbName, apiName) {
+      const a = normalizeTeamName(dbName);
+      const b = normalizeTeamName(apiName);
+      if (!a || !b) return false;
+      if (a === b) return true;
+      if (a.length >= 4 && b.includes(a)) return true;
+      if (b.length >= 4 && a.includes(b)) return true;
+      const wa = a.split(" ").filter(w => w.length >= 4);
+      const wb = b.split(" ").filter(w => w.length >= 4);
+      return wa.some(w => wb.includes(w));
+    }
+
+    async function scanFinishedResultsFromOpenSources() {
+      if (!upcomingRows.length) {
+        showToast("В линии дня нет матчей для проверки.", "err");
+        return;
+      }
+
+      const btn = document.getElementById("scanResultsBtn");
+      const statusEl = document.getElementById("scanStatusText");
+      btn.disabled = true;
+      statusEl.textContent = "Сканирование открытых результатов (ESPN API)...";
+
+      try {
+        const dates = [];
+        for (let offset = 0; offset <= 3; offset++) {
+          const d = new Date(Date.now() - offset * 86400000);
+          const yyyy = d.getUTCFullYear();
+          const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+          const dd = String(d.getUTCDate()).padStart(2, "0");
+          dates.push(`${yyyy}${mm}${dd}`);
         }
 
-        let rec = matchMap.get(matchKey);
-        if (!rec) {
-          rec = {
-            "турнир": tour,
-            "команда1": t1,
-            "команда2": t2,
-            "победа_первого": null,
-            "ничья": null,
-            "победа_второго": null,
-            "ф1_0": null,
-            "ф2_0": null,
-            "тотал_линия": null,
-            "тм_кф": null,
-            "тб_кф": null,
-            "исход": null,
-            "тайм1/2": null,
-            "_kickoff": kickoff,
-            "_isFT": isFT
-          };
+        const completedEvents = [];
+        for (const dt of dates) {
+          statusEl.textContent = `Проверка матчей за ${dt.slice(6, 8)}.${dt.slice(4, 6)}...`;
+          try {
+            const resp = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${dt}`);
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const events = Array.isArray(json.events) ? json.events : [];
+            events.forEach(ev => {
+              const comp = ev.competitions && ev.competitions[0];
+              if (!comp || !comp.status || !comp.status.type || !comp.status.type.completed) return;
+              const competitors = comp.competitors || [];
+              const home = competitors.find(c => c.homeAway === "home");
+              const away = competitors.find(c => c.homeAway === "away");
+              if (!home || !away) return;
+
+              const g1 = parseInt(home.score, 10);
+              const g2 = parseInt(away.score, 10);
+              if (isNaN(g1) || isNaN(g2)) return;
+
+              let htStr = "";
+              if (Array.isArray(home.linescores) && home.linescores.length > 0 && Array.isArray(away.linescores) && away.linescores.length > 0) {
+                const h1 = parseInt(home.linescores[0].value, 10);
+                const h2 = parseInt(away.linescores[0].value, 10);
+                if (!isNaN(h1) && !isNaN(h2) && g1 >= h1 && g2 >= h2) {
+                  htStr = `${h1}-${h2}/${g1 - h1}-${g2 - h2}`;
+                }
+              }
+
+              completedEvents.push({
+                homeName: home.team?.displayName || home.team?.name || "",
+                awayName: away.team?.displayName || away.team?.name || "",
+                score: `${g1}-${g2}`,
+                ht: htStr
+              });
+            });
+          } catch (_) {}
+        }
+
+        let matchedCount = 0;
+        upcomingRows.forEach(row => {
+          const hit = completedEvents.find(ev =>
+            teamsMatch(row["команда1"], ev.homeName) && teamsMatch(row["команда2"], ev.awayName)
+          );
+          if (hit) {
+            pendingResultsMap[getMatchKey(row)] = { score: hit.score, ht: hit.ht };
+            matchedCount++;
+          }
+        });
+
+        savePendingResultsMap();
+        statusEl.textContent = matchedCount > 0
+          ? `Найдено исходов: ${matchedCount}. Проверьте и нажмите «В ИСТОРИЮ».`
+          : "Новых сыгранных матчей в открытом фиде не найдено.";
+        renderDailyRadar();
+        if (matchedCount > 0) {
+          showToast(`Сканер нашёл ${matchedCount} сыгранных матчей! Проверьте их в списке и нажмите «В ИСТОРИЮ».`, "ok");
+        } else {
+          showToast("По текущим матчам линии дня завершённых игр пока не найдено.", "info");
+        }
+      } catch (e) {
+        statusEl.textContent = "";
+        showToast(`Ошибка сканера: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("scanResultsBtn").onclick = scanFinishedResultsFromOpenSources;
+
+    document.getElementById("clearScannedBtn").onclick = () => {
+      pendingResultsMap = {};
+      savePendingResultsMap();
+      document.getElementById("scanStatusText").textContent = "";
+      renderDailyRadar();
+    };
+
+    document.getElementById("commitAllScannedBtn").onclick = async () => {
+      const targets = upcomingRows.filter(r => Boolean(pendingResultsMap[getMatchKey(r)]));
+      if (!targets.length) return;
+
+      const btn = document.getElementById("commitAllScannedBtn");
+      btn.disabled = true;
+      let savedOk = 0;
+
+      for (const row of targets) {
+        const resObj = pendingResultsMap[getMatchKey(row)];
+        if (!resObj) continue;
+        const ok = await settleUpcomingRow(row, resObj.score, resObj.ht || null, true);
+        if (ok) savedOk++;
+      }
+
+      expandedDailyIndex = null;
+      rebuildPartitions();
+      dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+      document.getElementById("scanStatusText").textContent = "";
+      btn.disabled = false;
+      renderDailyRadar();
+      showToast(`В историю перенесено матчей: ${savedOk}.`, "ok");
+    };
           matchMap.set(matchKey, rec);
         }
 
@@ -1623,6 +1740,7 @@
 
     document.getElementById("autoExpandX").addEventListener("change", renderActiveView);
     document.getElementById("onlyPriorityCheck").addEventListener("change", renderActiveView);
+    document.getElementById("onlyDrawTrendCheck").addEventListener("change", renderActiveView);
     document.getElementById("searchBtn").onclick = () => setTab("manual");
     document.getElementById("clearBtn").onclick = () => {
       ["qP1", "qX", "qP2", "qF1", "qF2", "qTot", "qTm", "qTb"].forEach(id => {
