@@ -724,43 +724,6 @@
 
       return { n, rec, isDrawTrend, isLowDrawTrend, p1Pct, xPct, p2Pct, dc1x, dcx2, tbPct, ozPct, c1, cx, c2, tb25, oz, topScores };
     }
-      const c1 = valid.filter(s => s.res === "П1").length;
-      const cx = valid.filter(s => s.res === "Х").length;
-      const c2 = valid.filter(s => s.res === "П2").length;
-      const tb25 = valid.filter(s => s.total > 2.5).length;
-      const oz = valid.filter(s => s.oz).length;
-
-      const p1Pct = Math.round((c1 / n) * 100);
-      const xPct = Math.round((cx / n) * 100);
-      const p2Pct = Math.round((c2 / n) * 100);
-      const dc1x = Math.round(((c1 + cx) / n) * 100);
-      const dcx2 = Math.round(((c2 + cx) / n) * 100);
-      const tbPct = Math.round((tb25 / n) * 100);
-      const ozPct = Math.round((oz / n) * 100);
-
-      const scoreFreq = {};
-      rows.forEach(r => {
-        if (r["исход"]) scoreFreq[r["исход"]] = (scoreFreq[r["исход"]] || 0) + 1;
-      });
-      const topScores = Object.entries(scoreFreq)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([s, cnt]) => `${s} (${cnt})`)
-        .join(", ");
-
-      let rec = "Наблюдение";
-      if (p1Pct >= 75) rec = n >= 3 ? "П1" : "П1 / Ф1(0)";
-      else if (p2Pct >= 75) rec = n >= 3 ? "П2" : "П2 / Ф2(0)";
-      else if (dc1x >= 75 && p2Pct === 0) rec = "1Х (0% пор.)";
-      else if (dcx2 >= 75 && p1Pct === 0) rec = "Х2 (0% поб.)";
-      else if (dc1x >= 70) rec = "1Х / Ф1(0)";
-      else if (dcx2 >= 70) rec = "Х2 / Ф2(0)";
-      else if (tbPct >= 75) rec = "ТБ 2.5";
-      else if (tbPct <= 25) rec = "ТМ 2.5";
-      else if (ozPct >= 75) rec = "ОЗ — Да";
-
-      return { n, rec, p1Pct, xPct, p2Pct, dc1x, dcx2, tbPct, ozPct, c1, cx, c2, tb25, oz, topScores };
-    }
 
     function rebuildPartitions() {
       historyRows = allRows.filter(r => parseScore(r["исход"]) !== null);
@@ -1409,6 +1372,83 @@
       renderDailyRadar();
       showToast(`В историю перенесено матчей: ${savedOk}.`, "ok");
     };
+
+    function parseGoalooRaw(rawText) {
+      const text = String(rawText || "").replace(/\r/g, "");
+      if (!text.trim()) return { upcoming: [], finished: [] };
+
+      const blocks = text.split(/(?=Pinnacle\s*First)/i);
+      const matchMap = new Map();
+
+      blocks.forEach(block => {
+        if (!/^Pinnacle\s*First/i.test(block.trim())) return;
+
+        const oddsMatch = block.match(/Pinnacle\s*First\s+([0-9]+(?:\.[0-9]+)?)\s+([0-9]+(?:\.[0-9]+)?(?:\/[0-9]+(?:\.[0-9]+)?)?)\s+([0-9]+(?:\.[0-9]+)?)/i);
+        if (!oddsMatch) return;
+
+        const v1 = parseFloat(oddsMatch[1]);
+        const vMidRaw = oddsMatch[2];
+        const v2 = parseFloat(oddsMatch[3]);
+
+        const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+        let t1 = "";
+        let t2 = "";
+        let tour = "";
+        let finalScore = null;
+        let htSplit = null;
+        let kickoff = "";
+        let isFT = false;
+
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i];
+          if (/^FT$/i.test(l)) isFT = true;
+          const dtM = l.match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2})/);
+          if (dtM) kickoff = dtM[1];
+          const htM = l.match(/\((\d+-\d+)\s*,\s*(\d+-\d+)\)/);
+          if (htM) htSplit = `${htM[1]}/${htM[2]}`;
+        }
+
+        const vsLineIdx = lines.findIndex(l => /\s+vs\s+/i.test(l));
+        if (vsLineIdx !== -1) {
+          const parts = lines[vsLineIdx].split(/\s+vs\s+/i);
+          t1 = parts[0].trim();
+          t2 = (parts[1] || "").trim();
+          if (vsLineIdx > 0 && !/Pinnacle|1X2|Handicap|Over|FT|\d{2}\//i.test(lines[vsLineIdx - 1])) {
+            tour = lines[vsLineIdx - 1];
+          }
+        } else {
+          const scoreLineIdx = lines.findIndex(l => /^\d+\s*[-:]\s*\d+$/.test(l) && isFT);
+          if (scoreLineIdx >= 2) {
+            t1 = lines[scoreLineIdx - 2];
+            finalScore = lines[scoreLineIdx].replace(":", "-");
+            t2 = lines[scoreLineIdx + 1] || "";
+            if (scoreLineIdx >= 3) tour = lines[scoreLineIdx - 3];
+          }
+        }
+
+        if (!t1 || !t2) return;
+
+        const matchKey = `${t1.toLowerCase()}|${t2.toLowerCase()}`;
+        let rec = matchMap.get(matchKey);
+        if (!rec) {
+          rec = {
+            "турнир": tour || null,
+            "команда1": t1,
+            "команда2": t2,
+            "исход": null,
+            "тайм1/2": null,
+            "победа_первого": null,
+            "ничья": null,
+            "победа_второго": null,
+            "ф1_0": null,
+            "ф2_0": null,
+            "тотал_линия": null,
+            "тм_кф": null,
+            "тб_кф": null,
+            "оз_да": null,
+            _kickoff: kickoff,
+            _isFT: false
+          };
           matchMap.set(matchKey, rec);
         }
 
