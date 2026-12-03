@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Бет-база" />
+  <title>Бет-база · Радар линии дня</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23020617'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='%2310b981' fill-opacity='0.16' stroke='%2310b981' stroke-width='16'/%3E%3Ctext x='256' y='315' font-family='sans-serif' font-weight='bold' font-size='210' fill='%2334d399' text-anchor='middle'%3EBB%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23020617'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='%2310b981' fill-opacity='0.22' stroke='%2310b981' stroke-width='16'/%3E%3Ctext x='256' y='315' font-family='sans-serif' font-weight='bold' font-size='210' fill='%2334d399' text-anchor='middle'%3EBB%3C/text%3E%3C/svg%3E" />
+  <script>
+    (function() {
+      const manifest = {
+        name: "Бет-база · Радар линии дня",
+        short_name: "Бет-база",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#020617",
+        theme_color: "#020617",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23020617'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='%2310b981' fill-opacity='0.22' stroke='%2310b981' stroke-width='16'/%3E%3Ctext x='256' y='315' font-family='sans-serif' font-weight='bold' font-size='210' fill='%2334d399' text-anchor='middle'%3EBB%3C/text%3E%3C/svg%3E",
+          sizes: "512x512",
+          type: "image/svg+xml",
+          purpose: "any maskable"
+        }]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .sticky-col-match {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-10">
+  <!-- Верхняя панель -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">
+          BB
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Бет-база · Радар линии дня</h1>
+          <p class="text-[11px] text-slate-400" id="dbStatus">База не подключена</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="toggleRawBtn" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-medium border border-sky-500/40 transition">
+          + Загрузить raw.txt
+        </button>
+        <button id="toggleAddBtn" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          + 1 матч
+        </button>
+        <button id="toggleConnBtn" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-medium border border-emerald-500/40 transition">
+          База
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-2 sm:px-6 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
+    <!-- Уведомление -->
+    <div id="toastBox" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border transition"></div>
+
+    <!-- Блок подключения к Supabase -->
+    <section id="connPanel" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Подключение к Supabase (таблица «коэффициенты»)</h2>
+        <span class="text-[11px] text-slate-400">Сохраняется в браузере</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Project Ref</label>
+          <input id="sbRef" type="text" value="pzvvtxxndvzgfofkfcjq" placeholder="pzvvtxxndvzgfofkfcjq"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Anon Public Key</label>
+          <input id="sbKey" type="password" placeholder="Вставьте eyJ..."
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="loadDbBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition">
+          Загрузить всю базу из Supabase
+        </button>
+        <span id="loadProgress" class="text-xs text-slate-400"></span>
+      </div>
+    </section>
+
+    <!-- Блок быстрой загрузки raw.txt из Goaloo прямо в линию дня -->
+    <section id="rawImportPanel" class="hidden bg-slate-900 border border-sky-500/40 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Импорт линии и результатов из Goaloo (raw.txt · Pinnacle First)</h2>
+          <p class="text-[11px] text-slate-400">Выберите файл <b>raw.txt</b> системной кнопкой ниже и нажмите «Распознать»</p>
+        </div>
+        <button id="closeRawBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1">Закрыть</button>
+      </div>
+
+      <div class="rounded-xl bg-slate-950 border border-slate-700/90 p-2.5 space-y-2">
+        <div class="text-[11px] font-medium text-sky-300">1. Выберите файл raw.txt с устройства:</div>
+        <input id="rawFileInput" type="file"
+          class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-slate-950 hover:file:bg-sky-400 cursor-pointer" />
+        <div id="pickedFileName" class="text-[11px] text-emerald-400 font-medium"></div>
+        <div id="rawPreviewDiag" class="hidden rounded-lg bg-slate-900/90 border border-slate-800 p-2 text-[11px] text-slate-300 space-y-1"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="pasteClipboardBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition">
+          📋 Вставить из буфера
+        </button>
+        <button id="clearRawTextBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white font-medium text-xs border border-slate-700 transition">
+          Очистить поле
+        </button>
+      </div>
+
+      <textarea id="rawTextInput" rows="4" placeholder="После выбора файла raw.txt текст появится здесь (или прочтётся автоматически при нажатии синей кнопки)..."
+        class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-sky-500"></textarea>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="parseAndSaveRawBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">
+          Распознать и синхронизировать с Supabase
+        </button>
+        <button id="parseLocalOnlyBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition">
+          Только показать локально (без записи)
+        </button>
+        <span id="rawParseStatus" class="text-xs text-slate-400"></span>
+      </div>
+    </section>
+
+    <!-- Блок быстрого добавления одного матча -->
+    <section id="addMatchPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Добавить 1 матч в базу (Pinnacle First)</h2>
+        <button id="closeAddBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1">Закрыть</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <input id="addTeam1" type="text" placeholder="Команда 1" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+        <input id="addTeam2" type="text" placeholder="Команда 2" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+        <input id="addTour" type="text" placeholder="Турнир (необяз.)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+        <input id="addScore" type="text" placeholder="Счёт (пусто = в линию дня)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+      </div>
+      <div class="grid grid-cols-3 sm:grid-cols-9 gap-2">
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">П1</label>
+          <input id="addP1" type="number" step="0.01" placeholder="1.95" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">Х</label>
+          <input id="addX" type="number" step="0.01" placeholder="3.40" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">П2</label>
+          <input id="addP2" type="number" step="0.01" placeholder="3.80" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">Ф1(0)</label>
+          <input id="addF1" type="number" step="0.01" placeholder="1.45" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">Ф2(0)</label>
+          <input id="addF2" type="number" step="0.01" placeholder="2.65" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">Тотал</label>
+          <input id="addTotLine" type="number" step="0.25" placeholder="2.5" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">ТМ кф</label>
+          <input id="addTm" type="number" step="0.01" placeholder="1.85" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">ТБ кф</label>
+          <input id="addTb" type="number" step="0.01" placeholder="1.95" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-400 mb-0.5">ОЗ-Да</label>
+          <input id="addOz" type="number" step="0.01" placeholder="1.80" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="addHt" type="text" placeholder="1ТМ/2ТМ (напр. 1-0/1-1)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-48" />
+        <button id="saveNewMatchBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition">
+          Сохранить в Supabase
+        </button>
+      </div>
+    </section>
+
+    <!-- Основное окно: Линия дня / Поиск по кэфам -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <!-- Верхняя панель вкладок и легенды -->
+      <div class="px-3 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="tabDailyBtn" type="button" class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950 transition">
+            Линия дня (<span id="dailyCountBadge">0</span>)
+          </button>
+          <button id="tabManualBtn" type="button" class="px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition">
+            Ручной поиск по кэфам
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="filterModeBadge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">
+            Кликните по матчу, чтобы раскрыть совпадения
+          </span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+            <input id="autoExpandX" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+            <span>Авто-Х до целого</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Легенда подсветки для Линии дня -->
+      <div id="dailyLegendBar" class="px-3 py-2 bg-slate-950/60 border-b border-slate-800/80 space-y-2 text-[11px]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Приоритет (N ≥ 7)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Рабочая выборка (N = 3..6)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-fuchsia-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span> Тренд X ≥ 45%
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-fuchsia-300 select-none">
+              <input id="onlyDrawTrendCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-fuchsia-500 focus:ring-0" />
+              <span>🔥 Только тренды X</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+              <input id="onlyPriorityCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+              <span>Только с совпадениями (N ≥ 3)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Панель автосканера результатов и массового переноса в историю -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="scanResultsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold border border-amber-500/40 transition">
+              ⚡ Сканер результатов + таймы
+            </button>
+            <button id="commitAllScannedBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow-md shadow-emerald-500/20">
+              📥 В ИСТОРИЮ (<span id="scannedReadyCount">0</span>)
+            </button>
+            <button id="clearScannedBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Сбросить найденное
+            </button>
+          </div>
+          <span id="scanStatusText" class="text-[11px] text-slate-400"></span>
+        </div>
+      </div>
+
+      <!-- Прокручиваемая таблица -->
+      <div class="overflow-x-auto max-h-[56vh]">
+        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+          <thead id="tableHead" class="bg-slate-800/95 text-slate-300 sticky top-0 z-20 border-b border-slate-700">
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-800/70">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Нижняя панель ручного поиска по кэфам -->
+      <div class="p-3 bg-slate-950/90 border-t border-slate-800 space-y-3">
+        <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 mb-1 text-center">П1 (дес.)</label>
+            <input id="qP1" type="number" step="0.01" inputmode="decimal" placeholder="1.45"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-amber-400 mb-1 text-center">Х (дес/цел)</label>
+            <input id="qX" type="number" step="0.01" inputmode="decimal" placeholder="2.99"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-semibold text-white focus:border-amber-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 mb-1 text-center">П2 (дес.)</label>
+            <input id="qP2" type="number" step="0.01" inputmode="decimal" placeholder="3.36"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1 text-center">Ф1(0)</label>
+            <input id="qF1" type="number" step="0.01" inputmode="decimal" placeholder="Ф1(0)"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1 text-center">Ф2(0)</label>
+            <input id="qF2" type="number" step="0.01" inputmode="decimal" placeholder="Ф2(0)"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1 text-center">Тотал</label>
+            <input id="qTot" type="number" step="0.25" inputmode="decimal" placeholder="2.5"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1 text-center">ТМ</label>
+            <input id="qTm" type="number" step="0.01" inputmode="decimal" placeholder="ТМ"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1 text-center">ТБ</label>
+            <input id="qTb" type="number" step="0.01" inputmode="decimal" placeholder="ТБ"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm text-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button id="clearBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition">
+            Очистить кф
+          </button>
+          <button id="searchBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition shadow-lg shadow-emerald-500/10">
+            Создать фильтр
+          </button>
+          <button id="copyPromptBtn" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs sm:text-sm font-medium border border-sky-500/40 transition">
+            Скопировать для разбора в чат
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Блок автоматического анализа и рекомендации по выбранному матчу или фильтру -->
+    <section id="analysisCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 id="analysisTitle" class="text-sm sm:text-base font-bold text-white">Анализ выборки и рекомендация</h2>
+          <span id="sampleSizeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+            Выборка: 0
+          </span>
+        </div>
+        <span id="recMainBet" class="px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700">
+          Ставка: —
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-7 gap-2 text-center">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">П1</div>
+          <div id="statP1" class="text-sm sm:text-base font-bold text-white mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">Ничья (Х)</div>
+          <div id="statX" class="text-sm sm:text-base font-bold text-white mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">П2</div>
+          <div id="statP2" class="text-sm sm:text-base font-bold text-white mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">1Х / Х2</div>
+          <div id="statDC" class="text-sm sm:text-base font-bold text-emerald-400 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">ТБ 2.5</div>
+          <div id="statTB" class="text-sm sm:text-base font-bold text-sky-400 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-400">ОЗ — Да</div>
+          <div id="statOZ" class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 col-span-2 sm:col-span-1">
+          <div class="text-[11px] text-slate-400">Гол в 1Т</div>
+          <div id="statHT" class="text-sm sm:text-base font-bold text-cyan-400 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <p id="analysisSummary" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+        Подключите базу Supabase — в «Линии дня» сразу появятся предстоящие матчи, отсортированные по количеству совпадений.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    let allRows = [];
+    let historyRows = [];
+    let upcomingRows = [];
+    let activeTab = "daily";
+    let expandedDailyIndex = null;
+    let currentMatches = [];
+    let currentContextTitle = "Анализ выборки и рекомендация";
+    let lastModeText = "Ожидание ввода";
+
+    let kickoffMap = {};
+    try {
+      kickoffMap = JSON.parse(localStorage.getItem("bb_kickoff_map") || "{}");
+    } catch (_) {
+      kickoffMap = {};
+    }
+
+    let pendingResultsMap = {};
+    try {
+      pendingResultsMap = JSON.parse(localStorage.getItem("bb_pending_results") || "{}");
+    } catch (_) {
+      pendingResultsMap = {};
+    }
+
+    function savePendingResultsMap() {
+      try {
+        localStorage.setItem("bb_pending_results", JSON.stringify(pendingResultsMap));
+      } catch (_) {}
+    }
+
+    function getMatchKey(row) {
+      return `${(row["команда1"] || "").trim()}|${(row["команда2"] || "").trim()}`;
+    }
+
+    function saveKickoffMap() {
+      try {
+        localStorage.setItem("bb_kickoff_map", JSON.stringify(kickoffMap));
+      } catch (_) {}
+    }
+
+    function getKickoffLabel(row) {
+      const k = getMatchKey(row);
+      return row._kickoff || kickoffMap[k] || "";
+    }
+
+    const sbRefEl = document.getElementById("sbRef");
+    const sbKeyEl = document.getElementById("sbKey");
+    const dbStatusEl = document.getElementById("dbStatus");
+    const loadProgressEl = document.getElementById("loadProgress");
+    const toastBox = document.getElementById("toastBox");
+    const connPanel = document.getElementById("connPanel");
+    const addMatchPanel = document.getElementById("addMatchPanel");
+    const rawImportPanel = document.getElementById("rawImportPanel");
+
+    if (localStorage.getItem("sb_ref")) sbRefEl.value = localStorage.getItem("sb_ref");
+    if (localStorage.getItem("sb_key")) sbKeyEl.value = localStorage.getItem("sb_key");
+
+    function showToast(msg, type = "info") {
+      toastBox.classList.remove("hidden", "bg-emerald-950/90", "border-emerald-500/40", "text-emerald-200", "bg-rose-950/90", "border-rose-500/40", "text-rose-200", "bg-slate-800", "border-slate-700", "text-slate-200");
+      if (type === "ok") toastBox.classList.add("bg-emerald-950/90", "border-emerald-500/40", "text-emerald-200");
+      else if (type === "err") toastBox.classList.add("bg-rose-950/90", "border-rose-500/40", "text-rose-200");
+      else toastBox.classList.add("bg-slate-800", "border-slate-700", "text-slate-200");
+      toastBox.textContent = msg;
+      setTimeout(() => toastBox.classList.add("hidden"), 4500);
+    }
+
+    document.getElementById("toggleConnBtn").onclick = () => connPanel.classList.toggle("hidden");
+    document.getElementById("toggleAddBtn").onclick = () => addMatchPanel.classList.toggle("hidden");
+    document.getElementById("closeAddBtn").onclick = () => addMatchPanel.classList.add("hidden");
+    document.getElementById("toggleRawBtn").onclick = () => rawImportPanel.classList.toggle("hidden");
+    document.getElementById("closeRawBtn").onclick = () => rawImportPanel.classList.add("hidden");
+
+    const rawFileInput = document.getElementById("rawFileInput");
+    const rawPreviewDiag = document.getElementById("rawPreviewDiag");
+
+    function updateRawDiagnostics(rawText, sourceLabel) {
+      if (!rawText || !rawText.trim()) {
+        rawPreviewDiag.classList.add("hidden");
+        return;
+      }
+      const { upcoming, finished } = parseGoalooRaw(rawText);
+      const allParsed = [...upcoming, ...finished];
+      const withAh = allParsed.filter(m => m["ф1_0"] !== null && m["ф1_0"] !== undefined).length;
+      const withOu = allParsed.filter(m => m["тотал_линия"] !== null && m["тотал_линия"] !== undefined).length;
+
+      const sampleLines = allParsed.slice(0, 4).map(m => {
+        const ahStr = m["ф1_0"] != null ? ` · Ф: ${m["ф1_0"]}/${m["ф2_0"]}` : "";
+        const ouStr = m["тотал_линия"] != null ? ` · Тот(${m["тотал_линия"]}): ${m["тм_кф"]}/${m["тб_кф"]}` : "";
+        const scStr = m["исход"] ? ` [${m["исход"]}]` : "";
+        return `• ${m["команда1"]} — ${m["команда2"]}${scStr} (${m["победа_первого"]}/${m["ничья"]}/${m["победа_второго"]}${ahStr}${ouStr})`;
+      });
+
+      rawPreviewDiag.classList.remove("hidden");
+      rawPreviewDiag.innerHTML = `
+        <div class="font-semibold text-sky-300">Диагностика (${sourceLabel}): распознано ${allParsed.length} матчей (линия: ${upcoming.length}, сыграно: ${finished.length}, с форой: ${withAh}, с тоталом: ${withOu})</div>
+        ${sampleLines.length
+          ? `<div class="text-slate-300 leading-snug pt-0.5">${sampleLines.join("<br>")}</div>`
+          : `<div class="text-amber-300">Не найдены блоки Pinnacle First. Первые строки файла: <span class="text-slate-400">${rawText.slice(0, 140).replace(/</g, "&lt;")}...</span></div>`
+        }
+      `;
+    }
+
+    function readSelectedFileAsync(file) {
+      return new Promise((resolve, reject) => {
+        const tryArrayBuffer = () => {
+          if (typeof file.arrayBuffer === "function") {
+            file.arrayBuffer()
+              .then(buf => resolve(new TextDecoder("utf-8").decode(buf)))
+              .catch(() => reject(new Error("Android заблокировал доступ к файлу")));
+          } else {
+            reject(new Error("Не удалось прочитать файл"));
+          }
+        };
+
+        const tryFileReader = () => {
+          try {
+            const reader = new FileReader();
+            reader.onload = ev => {
+              const res = String(ev.target.result || "");
+              if (res.length > 0) resolve(res);
+              else tryArrayBuffer();
+            };
+            reader.onerror = () => tryArrayBuffer();
+            reader.readAsText(file, "UTF-8");
+          } catch (_) {
+            tryArrayBuffer();
+          }
+        };
+
+        if (typeof file.text === "function") {
+          file.text().then(txt => {
+            if (txt && txt.length > 0) resolve(txt);
+            else tryFileReader();
+          }).catch(tryFileReader);
+        } else {
+          tryFileReader();
+        }
+      });
+    }
+
+    rawFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      document.getElementById("pickedFileName").textContent = `Файл выбран: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} КБ)`;
+      try {
+        const text = await readSelectedFileAsync(file);
+        document.getElementById("rawTextInput").value = text;
+        updateRawDiagnostics(text, file.name);
+        showToast(`Файл ${file.name} прочитан (${text.length} симв.) — нажмите синюю кнопку!`, "ok");
+      } catch (err) {
+        rawPreviewDiag.classList.remove("hidden");
+        rawPreviewDiag.innerHTML = `<div class="text-rose-300 font-semibold">Браузер телефона не отдал содержимое файла (${err.message}).</div><div class="text-slate-300">Откройте <b>goaloo_raw.txt</b> в любом блокноте, нажмите «Выделить всё → Копировать», затем здесь нажмите <b>«📋 Вставить из буфера»</b>.</div>`;
+        showToast("Браузер заблокировал чтение файла — вставьте текст через буфер обмена.", "err");
+      }
+    });
+
+    document.getElementById("rawTextInput").addEventListener("input", (e) => {
+      updateRawDiagnostics(e.target.value, "текстовое поле");
+    });
+
+    async function resolveRawTextSource() {
+      let txt = (document.getElementById("rawTextInput").value || "").trim();
+      const file = rawFileInput.files && rawFileInput.files[0];
+      if (file) {
+        try {
+          const fileTxt = await readSelectedFileAsync(file);
+          if (fileTxt && fileTxt.trim().length > 0) {
+            txt = fileTxt.trim();
+            document.getElementById("rawTextInput").value = txt;
+            updateRawDiagnostics(txt, file.name);
+          }
+        } catch (_) {}
+      }
+      return txt;
+    }
+
+    document.getElementById("clearRawTextBtn").onclick = () => {
+      document.getElementById("rawTextInput").value = "";
+      document.getElementById("pickedFileName").textContent = "";
+      rawPreviewDiag.classList.add("hidden");
+      rawFileInput.value = "";
+    };
+
+    document.getElementById("pasteClipboardBtn").onclick = async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (!txt) {
+          showToast("Буфер обмена пуст.", "err");
+          return;
+        }
+        document.getElementById("rawTextInput").value = txt;
+        document.getElementById("pickedFileName").textContent = `Вставлено из буфера (${txt.length} симв.)`;
+        updateRawDiagnostics(txt, "буфер обмена");
+        showToast("Текст из буфера вставлен!", "ok");
+      } catch (_) {
+        showToast("Зажмите палец в текстовом поле ниже и нажмите «Вставить».", "err");
+      }
+    };
+
+    function extractRef(raw) {
+      let s = (raw || "").trim().replace(/^https?:\/\//i, "");
+      const m1 = s.match(/supabase\.com\/dashboard\/project\/([a-zA-Z0-9_-]+)/i);
+      if (m1) return m1[1];
+      const m2 = s.match(/^([a-zA-Z0-9_-]+)\.supabase\.co/i);
+      if (m2) return m2[1];
+      return s.split("/")[0].split("?")[0].trim();
+    }
+
+    function parseScore(raw) {
+      if (!raw) return null;
+      const m = String(raw).trim().match(/^(\d+)\s*[-:]\s*(\d+)$/);
+      if (!m) return null;
+      const g1 = parseInt(m[1], 10);
+      const g2 = parseInt(m[2], 10);
+      let res = "Х";
+      if (g1 > g2) res = "П1";
+      else if (g2 > g1) res = "П2";
+      return { g1, g2, total: g1 + g2, res, oz: g1 > 0 && g2 > 0, norm: `${g1}-${g2}` };
+    }
+
+    function parseHtFirstHalfGoals(htRaw) {
+      if (!htRaw) return null;
+      const firstPart = String(htRaw).trim().split("/")[0];
+      const m = firstPart.match(/^(\d+)\s*[-:]\s*(\d+)$/);
+      if (!m) return null;
+      return parseInt(m[1], 10) + parseInt(m[2], 10);
+    }
+
+    function tenthRange(val) {
+      const base = Math.floor(val * 10 + 1e-9) / 10;
+      return [base, +(base + 0.0999).toFixed(4)];
+    }
+
+    function intRange(val) {
+      const base = Math.floor(val + 1e-9);
+      return [base, +(base + 0.9999).toFixed(4)];
+    }
+
+    function inRange(num, range) {
+      if (num === null || num === undefined || num === "" || isNaN(Number(num))) return false;
+      const v = Number(num);
+      return v >= range[0] - 1e-9 && v <= range[1] + 1e-9;
+    }
+
+    function findMatchesForOdds({ p1, x, p2, f1, f2, tot, tm, tb, autoExpandX }) {
+      const hasAny = [!isNaN(p1), !isNaN(x), !isNaN(p2), !isNaN(f1), !isNaN(f2), !isNaN(tot), !isNaN(tm), !isNaN(tb)].some(Boolean);
+      if (!hasAny) return { matches: [], mode: "Ожидание ввода кэфов" };
+
+      function filterPool(xMode) {
+        return historyRows.filter(row => {
+          if (!isNaN(p1) && !inRange(row["победа_первого"], tenthRange(p1))) return false;
+          if (!isNaN(p2) && !inRange(row["победа_второго"], tenthRange(p2))) return false;
+
+          if (!isNaN(x)) {
+            if (xMode === "tenth" && !inRange(row["ничья"], tenthRange(x))) return false;
+            if (xMode === "int" && !inRange(row["ничья"], intRange(x))) return false;
+          }
+
+          if (!isNaN(f1) && !inRange(row["ф1_0"], tenthRange(f1))) return false;
+          if (!isNaN(f2) && !inRange(row["ф2_0"], tenthRange(f2))) return false;
+          if (!isNaN(tot) && Number(row["тотал_линия"]) !== tot) return false;
+          if (!isNaN(tm) && !inRange(row["тм_кф"], tenthRange(tm))) return false;
+          if (!isNaN(tb) && !inRange(row["тб_кф"], tenthRange(tb))) return false;
+
+          return true;
+        });
+      }
+
+      let matches = filterPool("tenth");
+      let mode = "Десятые доли";
+
+      if (matches.length === 0 && !isNaN(x) && autoExpandX) {
+        matches = filterPool("int");
+        if (matches.length > 0) {
+          const r = intRange(x);
+          mode = `Х до целого [${r[0].toFixed(2)}..${r[1].toFixed(2)}]`;
+        } else {
+          matches = filterPool("any");
+          if (matches.length > 0) {
+            mode = "П1+П2 (любой Х)";
+          } else {
+            mode = "Совпадений нет";
+          }
+        }
+      }
+
+      return { matches, mode };
+    }
+
+    function computeStats(rows) {
+      const valid = rows.map(r => parseScore(r["исход"])).filter(Boolean);
+      const n = valid.length;
+      if (n === 0) {
+        return { n: 0, rec: "—", isDrawTrend: false, isLowDrawTrend: false, p1Pct: 0, xPct: 0, p2Pct: 0, dc1x: 0, dcx2: 0, tbPct: 0, ozPct: 0, ht1Pct: null, htKnown: 0, c1: 0, cx: 0, c2: 0, tb25: 0, oz: 0, topScores: "—" };
+      }
+      const c1 = valid.filter(s => s.res === "П1").length;
+      const cx = valid.filter(s => s.res === "Х").length;
+      const c2 = valid.filter(s => s.res === "П2").length;
+      const tb25 = valid.filter(s => s.total > 2.5).length;
+      const oz = valid.filter(s => s.oz).length;
+
+      const htList = rows.map(r => parseHtFirstHalfGoals(r["тайм1/2"])).filter(v => v !== null);
+      const htKnown = htList.length;
+      const htOver05 = htList.filter(g => g >= 1).length;
+      const ht1Pct = htKnown > 0 ? Math.round((htOver05 / htKnown) * 100) : null;
+
+      const p1Pct = Math.round((c1 / n) * 100);
+      const xPct = Math.round((cx / n) * 100);
+      const p2Pct = Math.round((c2 / n) * 100);
+      const dc1x = Math.round(((c1 + cx) / n) * 100);
+      const dcx2 = Math.round(((c2 + cx) / n) * 100);
+      const tbPct = Math.round((tb25 / n) * 100);
+      const ozPct = Math.round((oz / n) * 100);
+
+      const scoreFreq = {};
+      valid.forEach(s => {
+        scoreFreq[s.norm] = (scoreFreq[s.norm] || 0) + 1;
+      });
+      const topScores = Object.entries(scoreFreq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([s, cnt]) => `${s} (${cnt})`)
+        .join(", ");
+
+      const lowDrawsCount = (scoreFreq["0-0"] || 0) + (scoreFreq["1-1"] || 0);
+      const isDrawTrend = n >= 3 && xPct >= 45;
+      const isLowDrawTrend = isDrawTrend && lowDrawsCount >= 2;
+      const htBadge = (htKnown >= 3 && ht1Pct >= 80) ? " · 1Т ТБ0.5" : "";
+
+      let rec = "Наблюдение";
+      if (isLowDrawTrend) rec = `🔥 НИЧЬЯ X (${xPct}%) · 0-0/1-1`;
+      else if (isDrawTrend) rec = `🔥 НИЧЬЯ X (${xPct}%)`;
+      else if (p1Pct >= 75) rec = (n >= 3 ? "П1" : "П1 / Ф1(0)") + htBadge;
+      else if (p2Pct >= 75) rec = (n >= 3 ? "П2" : "П2 / Ф2(0)") + htBadge;
+      else if (dc1x >= 75 && p2Pct === 0) rec = "1Х (0% пор.)" + htBadge;
+      else if (dcx2 >= 75 && p1Pct === 0) rec = "Х2 (0% поб.)" + htBadge;
+      else if (dc1x >= 70) rec = "1Х / Ф1(0)" + htBadge;
+      else if (dcx2 >= 70) rec = "Х2 / Ф2(0)" + htBadge;
+      else if (tbPct >= 75) rec = "ТБ 2.5" + htBadge;
+      else if (tbPct <= 25) rec = "ТМ 2.5";
+      else if (ozPct >= 75) rec = "ОЗ — Да" + htBadge;
+      else if (htKnown >= 3 && ht1Pct >= 85) rec = `⚡ 1Т ТБ 0.5 (${ht1Pct}%)`;
+
+      return { n, rec, isDrawTrend, isLowDrawTrend, p1Pct, xPct, p2Pct, dc1x, dcx2, tbPct, ozPct, ht1Pct, htKnown, c1, cx, c2, tb25, oz, topScores };
+    }
+
+    function rebuildPartitions() {
+      historyRows = allRows.filter(r => parseScore(r["исход"]) !== null);
+      upcomingRows = allRows.filter(r => parseScore(r["исход"]) === null);
+      document.getElementById("dailyCountBadge").textContent = upcomingRows.length;
+    }
+
+    async function loadDatabase() {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+      if (!ref || !key) {
+        showToast("Укажите Project Ref и Anon Public Key.", "err");
+        return;
+      }
+      sbRefEl.value = ref;
+      localStorage.setItem("sb_ref", ref);
+      localStorage.setItem("sb_key", key);
+
+      const btn = document.getElementById("loadDbBtn");
+      btn.disabled = true;
+      loadProgressEl.textContent = "Загрузка данных из Supabase...";
+
+      try {
+        const baseUrl = `https://${ref}.supabase.co`;
+        const pageSize = 1000;
+        let offset = 0;
+        let fetched = [];
+
+        while (true) {
+          const url = `${baseUrl}/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B?select=*&limit=${pageSize}&offset=${offset}`;
+          const res = await fetch(url, {
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              Accept: "application/json"
+            }
+          });
+          if (!res.ok) {
+            const errTxt = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errTxt}`);
+          }
+          const chunk = await res.json();
+          if (!Array.isArray(chunk) || chunk.length === 0) break;
+          fetched = fetched.concat(chunk);
+          loadProgressEl.textContent = `Загружено строк: ${fetched.length}...`;
+          if (chunk.length < pageSize) break;
+          offset += pageSize;
+        }
+
+        allRows = fetched;
+        rebuildPartitions();
+        dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+        loadProgressEl.textContent = `Готово (${allRows.length})`;
+        connPanel.classList.add("hidden");
+        showToast(`База загружена: ${historyRows.length} сыгранных и ${upcomingRows.length} в линии дня.`, "ok");
+        renderActiveView();
+      } catch (e) {
+        loadProgressEl.textContent = "";
+        showToast(`Ошибка подключения: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("loadDbBtn").onclick = loadDatabase;
+
+    function setTab(tab) {
+      activeTab = tab;
+      const tabDailyBtn = document.getElementById("tabDailyBtn");
+      const tabManualBtn = document.getElementById("tabManualBtn");
+      const legendBar = document.getElementById("dailyLegendBar");
+
+      if (tab === "daily") {
+        tabDailyBtn.className = "px-3 py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950 transition";
+        tabManualBtn.className = "px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition";
+        legendBar.classList.remove("hidden");
+      } else {
+        tabManualBtn.className = "px-3 py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950 transition";
+        tabDailyBtn.className = "px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition";
+        legendBar.classList.add("hidden");
+      }
+      renderActiveView();
+    }
+
+    document.getElementById("tabDailyBtn").onclick = () => setTab("daily");
+    document.getElementById("tabManualBtn").onclick = () => setTab("manual");
+
+    function renderActiveView() {
+      if (activeTab === "daily") {
+        renderDailyRadar();
+      } else {
+        runManualFilter();
+      }
+    }
+
+    function renderDailyRadar() {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+      const autoExpandX = document.getElementById("autoExpandX").checked;
+      const onlyPriority = document.getElementById("onlyPriorityCheck").checked;
+      const onlyDrawTrend = document.getElementById("onlyDrawTrendCheck").checked;
+
+      const readyKeys = Object.keys(pendingResultsMap).filter(k => upcomingRows.some(r => getMatchKey(r) === k));
+      const commitAllBtn = document.getElementById("commitAllScannedBtn");
+      const clearScannedBtn = document.getElementById("clearScannedBtn");
+      document.getElementById("scannedReadyCount").textContent = readyKeys.length;
+      if (readyKeys.length > 0) {
+        commitAllBtn.classList.remove("hidden");
+        clearScannedBtn.classList.remove("hidden");
+      } else {
+        commitAllBtn.classList.add("hidden");
+        clearScannedBtn.classList.add("hidden");
+      }
+
+      thead.innerHTML = `
+        <tr>
+          <th class="sticky-col-match bg-slate-800 px-3 py-2.5 font-semibold min-w-[205px] border-r border-slate-700/80">Предстоящий матч / Исход</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Совп. (N)</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Сигнал</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">П1</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Х</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">П2</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Ф1(0)</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Ф2(0)</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Тот</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">ТМ</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">ТБ</th>
+          <th class="px-2.5 py-2.5 font-semibold text-slate-400">Турнир / Поиск</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center text-slate-400">Убрать</th>
+        </tr>
+      `;
+
+      if (!upcomingRows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="13" class="px-4 py-8 text-center text-slate-400">
+              В базе нет предстоящих матчей (без счёта). Загрузите <b>raw.txt</b> кнопкой сверху или переключитесь на «Ручной поиск по кэфам».
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      let enriched = upcomingRows.map((row, origIdx) => {
+        const { matches, mode } = findMatchesForOdds({
+          p1: parseFloat(row["победа_первого"]),
+          x: parseFloat(row["ничья"]),
+          p2: parseFloat(row["победа_второго"]),
+          f1: parseFloat(row["ф1_0"]),
+          f2: parseFloat(row["ф2_0"]),
+          tot: parseFloat(row["тотал_линия"]),
+          tm: parseFloat(row["тм_кф"]),
+          tb: parseFloat(row["тб_кф"]),
+          autoExpandX
+        });
+        const stats = computeStats(matches);
+        const pendingRes = pendingResultsMap[getMatchKey(row)] || null;
+        return { row, origIdx, matches, mode, stats, pendingRes };
+      });
+
+      if (onlyPriority) {
+        enriched = enriched.filter(item => item.stats.n >= 3);
+      }
+      if (onlyDrawTrend) {
+        enriched = enriched.filter(item => item.stats.isDrawTrend);
+      }
+
+      enriched.sort((a, b) => {
+        if (Boolean(b.pendingRes) !== Boolean(a.pendingRes)) return b.pendingRes ? 1 : -1;
+        if (b.stats.isDrawTrend !== a.stats.isDrawTrend) return b.stats.isDrawTrend ? 1 : -1;
+        return b.stats.n - a.stats.n;
+      });
+
+      document.getElementById("filterModeBadge").textContent = `Линия дня: ${enriched.length} игр (найдено счетов: ${readyKeys.length})`;
+      tbody.innerHTML = "";
+
+      enriched.forEach((item, listIdx) => {
+        const { row, matches, mode, stats, pendingRes } = item;
+        const n = stats.n;
+        const isExpanded = expandedDailyIndex === listIdx;
+        const kickoff = getKickoffLabel(row);
+
+        let rowBg = "bg-slate-900/90 hover:bg-slate-800/80";
+        let stickyBg = "bg-slate-900";
+        let nBadgeClass = "bg-slate-800 text-slate-400 border-slate-700";
+
+        if (pendingRes) {
+          rowBg = "bg-sky-950/40 hover:bg-sky-950/60 border-l-4 border-l-sky-400";
+          nBadgeClass = n >= 7 ? "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold" : "bg-sky-500/20 text-sky-300 border-sky-500/40 font-semibold";
+        } else if (stats.isDrawTrend) {
+          rowBg = "bg-fuchsia-950/35 hover:bg-fuchsia-950/55 border-l-4 border-l-fuchsia-500";
+          nBadgeClass = "bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-500/50 font-bold";
+        } else if (n >= 7) {
+          rowBg = "bg-emerald-950/35 hover:bg-emerald-950/55 border-l-4 border-l-emerald-500";
+          nBadgeClass = "bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-bold";
+        } else if (n >= 3) {
+          rowBg = "bg-amber-950/25 hover:bg-amber-950/40 border-l-4 border-l-amber-500";
+          nBadgeClass = "bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold";
+        }
+
+        const signalColor = stats.isDrawTrend ? "text-fuchsia-300" : (n >= 3 ? "text-emerald-300" : "text-slate-400");
+        const scannedBadge = pendingRes
+          ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold text-[11px]">⚽ ${pendingRes.score}${pendingRes.ht ? ` (${pendingRes.ht})` : ""}</div>`
+          : "";
+
+        const tr = document.createElement("tr");
+        tr.className = `${rowBg} cursor-pointer transition select-none`;
+        tr.innerHTML = `
+          <td class="sticky-col-match ${stickyBg} px-3 py-2.5 border-r border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                ${kickoff ? `<div class="text-[10px] font-medium text-sky-400 mb-0.5">${kickoff}</div>` : ""}
+                <div class="font-semibold text-slate-100 leading-tight">${row["команда1"] || "—"}</div>
+                <div class="text-slate-400 text-[11px] leading-tight">${row["команда2"] || "—"}</div>
+                ${scannedBadge}
+              </div>
+              <span class="text-slate-400 text-xs">${isExpanded ? "▲" : "▼"}</span>
+            </div>
+          </td>
+          <td class="px-2.5 py-2.5 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[11px] border ${nBadgeClass}">N=${n}</span>
+          </td>
+          <td class="px-2.5 py-2.5 text-center font-bold ${signalColor}">${stats.rec}</td>
+          <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["победа_первого"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["ничья"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center font-semibold text-white">${row["победа_второго"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center text-slate-300">${row["ф1_0"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center text-slate-300">${row["ф2_0"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center text-slate-400">${row["тотал_линия"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center text-slate-300">${row["тм_кф"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-center text-slate-300">${row["тб_кф"] ?? "—"}</td>
+          <td class="px-2.5 py-2.5 text-slate-400 text-[11px]">
+            <div>${row["турнир"] || "—"}</div>
+            <div class="text-[10px] text-slate-500">${mode}</div>
+          </td>
+          <td class="px-2.5 py-2.5 text-center">
+            <button type="button" data-del-idx="${listIdx}" title="Удалить матч из базы"
+              class="del-daily-btn px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[11px] font-semibold transition">
+              ✕
+            </button>
+          </td>
+        `;
+
+        tr.onclick = (e) => {
+          if (e.target.closest(".del-daily-btn")) return;
+          expandedDailyIndex = isExpanded ? null : listIdx;
+          currentMatches = matches;
+          lastModeText = mode;
+          currentContextTitle = `${row["команда1"]} — ${row["команда2"]}`;
+          renderAnalysisPanel(matches, currentContextTitle, mode);
+          renderDailyRadar();
+        };
+
+        const delBtn = tr.querySelector(".del-daily-btn");
+        if (delBtn) {
+          delBtn.onclick = async (e) => {
+            e.stopPropagation();
+            await deleteUpcomingRow(row);
+          };
+        }
+
+        tbody.appendChild(tr);
+
+        if (isExpanded) {
+          const detailTr = document.createElement("tr");
+          detailTr.className = "bg-slate-950/95";
+          const detailTd = document.createElement("td");
+          detailTd.colSpan = 13;
+          detailTd.className = "p-2.5 sm:p-3 border-y border-emerald-500/30 space-y-2.5";
+
+          const preScore = pendingRes ? pendingRes.score : "";
+          const preHt = pendingRes ? (pendingRes.ht || "") : "";
+
+          const closeBoxHtml = `
+            <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] text-slate-300">
+                <span class="font-semibold text-white">${pendingRes ? "Сканер нашёл исход — проверьте перед отправкой в историю:" : "Матч закончился?"}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input type="text" value="${preScore}" placeholder="Счёт (напр. 2-1)" class="score-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+                <input type="text" value="${preHt}" placeholder="Таймы (1-0/1-1)" class="ht-input-field w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none" />
+                <button type="button" class="save-score-btn px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                  В историю ✓
+                </button>
+              </div>
+            </div>
+          `;
+
+          if (matches.length === 0) {
+            detailTd.innerHTML = `${closeBoxHtml}<div class="text-xs text-slate-400 py-1">Совпадений в базе сыгранных матчей пока не найдено.</div>`;
+          } else {
+            const subRowsHtml = matches.map((m, idx) => {
+              const sc = parseScore(m["исход"]);
+              const zBg = idx % 2 === 0 ? "bg-slate-900" : "bg-slate-800/50";
+              const cP1 = sc && sc.res === "П1" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+              const cX = sc && sc.res === "Х" ? "bg-fuchsia-600/35 text-fuchsia-200 font-bold" : "";
+              const cP2 = sc && sc.res === "П2" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+              const line = m["тотал_линия"] ? Number(m["тотал_линия"]) : 2.5;
+              const cTm = sc && m["тм_кф"] && sc.total < line ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+              const cTb = sc && m["тб_кф"] && sc.total > line ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+              const cOz = sc && m["оз_да"] && sc.oz ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+
+              return `
+                <tr class="${zBg} border-b border-slate-800/60">
+                  <td class="px-2.5 py-1.5 font-medium text-slate-200">${m["команда1"]} — ${m["команда2"]}</td>
+                  <td class="px-2 py-1.5 text-center font-bold text-white">${m["исход"] || "—"}</td>
+                  <td class="px-2 py-1.5 text-center text-slate-400">${m["тайм1/2"] || "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cP1}">${m["победа_первого"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cX}">${m["ничья"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cP2}">${m["победа_второго"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center">${m["ф1_0"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center">${m["ф2_0"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cTm}">${m["тм_кф"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cTb}">${m["тб_кф"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-center ${cOz}">${m["оз_да"] ?? "—"}</td>
+                  <td class="px-2 py-1.5 text-slate-400">${m["турнир"] || "—"}</td>
+                </tr>
+              `;
+            }).join("");
+
+            detailTd.innerHTML = `
+              ${closeBoxHtml}
+              <div class="rounded-xl border border-slate-800 overflow-hidden">
+                <div class="px-3 py-1.5 bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                  <span>Совпадения в базе для <b>${row["команда1"]} — ${row["команда2"]}</b> (${mode})</span>
+                  <span class="text-emerald-400 font-semibold">П1: ${stats.p1Pct}% · Х: ${stats.xPct}% · П2: ${stats.p2Pct}% · Топ счета: ${stats.topScores}</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-[11px]">
+                    <thead class="bg-slate-800/80 text-slate-400">
+                      <tr>
+                        <th class="px-2.5 py-1.5">Исторический матч</th>
+                        <th class="px-2.5 py-1.5 text-center">Счёт</th>
+                        <th class="px-2.5 py-1.5 text-center">Таймы</th>
+                        <th class="px-2.5 py-1.5 text-center">П1</th>
+                        <th class="px-2.5 py-1.5 text-center">Х</th>
+                        <th class="px-2.5 py-1.5 text-center">П2</th>
+                        <th class="px-2.5 py-1.5 text-center">Ф1(0)</th>
+                        <th class="px-2.5 py-1.5 text-center">Ф2(0)</th>
+                        <th class="px-2.5 py-1.5 text-center">ТМ</th>
+                        <th class="px-2.5 py-1.5 text-center">ТБ</th>
+                        <th class="px-2.5 py-1.5 text-center">ОЗ</th>
+                        <th class="px-2.5 py-1.5">Турнир</th>
+                      </tr>
+                    </thead>
+                    <tbody>${subRowsHtml}</tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          }
+
+          const saveScoreBtn = detailTd.querySelector(".save-score-btn");
+          if (saveScoreBtn) {
+            saveScoreBtn.onclick = async (e) => {
+              e.stopPropagation();
+              const scVal = (detailTd.querySelector(".score-input-field")?.value || "").trim().replace(":", "-");
+              const htVal = (detailTd.querySelector(".ht-input-field")?.value || "").trim();
+              if (!parseScore(scVal)) {
+                showToast("Введите корректный счёт в формате 2-1.", "err");
+                return;
+              }
+              await settleUpcomingRow(row, scVal, htVal || null);
+            };
+          }
+
+          detailTr.appendChild(detailTd);
+          tbody.appendChild(detailTr);
+        }
+      });
+
+      if (expandedDailyIndex === null && enriched.length > 0 && enriched[0].stats.n > 0) {
+        const top = enriched[0];
+        currentMatches = top.matches;
+        lastModeText = top.mode;
+        currentContextTitle = `Топ-1 линии: ${top.row["команда1"]} — ${top.row["команда2"]}`;
+        renderAnalysisPanel(top.matches, currentContextTitle, top.mode);
+      }
+    }
+
+    async function deleteUpcomingRow(row) {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+
+      if (ref && key) {
+        try {
+          const params = new URLSearchParams();
+          if (row.id !== undefined && row.id !== null) {
+            params.append("id", `eq.${row.id}`);
+          } else {
+            params.append("команда1", `eq.${row["команда1"]}`);
+            params.append("команда2", `eq.${row["команда2"]}`);
+            params.append("победа_первого", `eq.${row["победа_первого"]}`);
+            params.append("ничья", `eq.${row["ничья"]}`);
+            params.append("победа_второго", `eq.${row["победа_второго"]}`);
+          }
+          const url = `https://${ref}.supabase.co/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B?${params.toString()}`;
+          const res = await fetch(url, {
+            method: "DELETE",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`
+            }
+          });
+          if (!res.ok) throw new Error(await res.text());
+        } catch (err) {
+          showToast(`Ошибка удаления из Supabase: ${err.message}`, "err");
+          return;
+        }
+      }
+
+      allRows = allRows.filter(r => r !== row);
+      expandedDailyIndex = null;
+      rebuildPartitions();
+      dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+      showToast(`Матч ${row["команда1"]} — ${row["команда2"]} удалён.`, "ok");
+      renderDailyRadar();
+    }
+
+    async function settleUpcomingRow(row, scoreStr, htStr, silent = false) {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+      const patchBody = { "исход": scoreStr };
+      if (htStr) patchBody["тайм1/2"] = htStr;
+
+      if (ref && key) {
+        try {
+          const params = new URLSearchParams();
+          if (row.id !== undefined && row.id !== null) {
+            params.append("id", `eq.${row.id}`);
+          } else {
+            params.append("команда1", `eq.${row["команда1"]}`);
+            params.append("команда2", `eq.${row["команда2"]}`);
+            params.append("победа_первого", `eq.${row["победа_первого"]}`);
+            params.append("ничья", `eq.${row["ничья"]}`);
+            params.append("победа_второго", `eq.${row["победа_второго"]}`);
+          }
+          const url = `https://${ref}.supabase.co/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B?${params.toString()}`;
+          const res = await fetch(url, {
+            method: "PATCH",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(patchBody)
+          });
+          if (!res.ok) throw new Error(await res.text());
+        } catch (err) {
+          if (!silent) showToast(`Ошибка обновления счёта в Supabase: ${err.message}`, "err");
+          return false;
+        }
+      }
+
+      row["исход"] = scoreStr;
+      if (htStr) row["тайм1/2"] = htStr;
+      delete pendingResultsMap[getMatchKey(row)];
+      savePendingResultsMap();
+
+      if (!silent) {
+        expandedDailyIndex = null;
+        rebuildPartitions();
+        dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+        showToast(`Счёт ${scoreStr} сохранён — матч перенесён в историю!`, "ok");
+        renderDailyRadar();
+      }
+      return true;
+    }
+
+    function normalizeTeamName(name) {
+      return String(name || "")
+        .toLowerCase()
+        .replace(/\b(fc|cf|sc|ac|afc|fk|sk|cd|ca|ud|rcd|club|athletic|united|city|rovers|wanderers|albion|hotspur|deportivo|real|sporting|racing)\b/g, " ")
+        .replace(/[^a-zа-я0-9]+/gi, " ")
+        .trim();
+    }
+
+    function teamsMatch(dbName, apiName) {
+      const a = normalizeTeamName(dbName);
+      const b = normalizeTeamName(apiName);
+      if (!a || !b) return false;
+      if (a === b) return true;
+      if (a.length >= 4 && b.includes(a)) return true;
+      if (b.length >= 4 && a.includes(b)) return true;
+      const wa = a.split(" ").filter(w => w.length >= 4);
+      const wb = b.split(" ").filter(w => w.length >= 4);
+      return wa.some(w => wb.includes(w));
+    }
+
+    function computeHtFromDetails(details, homeId, awayId, g1, g2) {
+      if (!Array.isArray(details) || details.length === 0) return "";
+      const scoringEvents = details.filter(d =>
+        d && (d.scoringPlay === true || (d.type && /goal|penalty/i.test(d.type.text || "")))
+      );
+      if (!scoringEvents.length) {
+        return (g1 === 0 && g2 === 0) ? "0-0/0-0" : "";
+      }
+
+      let h1 = 0;
+      let h2 = 0;
+      let parsedGoals = 0;
+
+      scoringEvents.forEach(ev => {
+        const rawClock = String(ev.clock?.displayValue || ev.clock?.value || "").trim();
+        const minMatch = rawClock.match(/^(\d+)/);
+        if (!minMatch) return;
+        const minute = parseInt(minMatch[1], 10);
+        const isFirstHalf = minute <= 45;
+        const teamId = String(ev.team?.id || "");
+        const isOwnGoal = Boolean(ev.ownGoal) || /own\s*goal/i.test(ev.type?.text || "");
+
+        parsedGoals++;
+        if (isFirstHalf) {
+          if (teamId === String(homeId)) {
+            if (isOwnGoal) h2++;
+            else h1++;
+          } else if (teamId === String(awayId)) {
+            if (isOwnGoal) h1++;
+            else h2++;
+          }
+        }
+      });
+
+      if (parsedGoals === 0) return "";
+      const s1 = g1 - h1;
+      const s2 = g2 - h2;
+      if (s1 < 0 || s2 < 0) return `${h1}-${h2}`;
+      return `${h1}-${h2}/${s1}-${s2}`;
+    }
+
+    async function fetchHtFromSummary(eventId, homeId, awayId, g1, g2) {
+      if (!eventId) return "";
+      try {
+        const resp = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${eventId}`);
+        if (!resp.ok) return "";
+        const data = await resp.json();
+
+        const comp = data?.header?.competitions?.[0];
+        if (comp && Array.isArray(comp.competitors)) {
+          const hComp = comp.competitors.find(c => c.homeAway === "home");
+          const aComp = comp.competitors.find(c => c.homeAway === "away");
+          if (hComp?.linescores?.length && aComp?.linescores?.length) {
+            const h1 = parseInt(hComp.linescores[0].value, 10);
+            const h2 = parseInt(aComp.linescores[0].value, 10);
+            if (!isNaN(h1) && !isNaN(h2) && g1 >= h1 && g2 >= h2) {
+              return `${h1}-${h2}/${g1 - h1}-${g2 - h2}`;
+            }
+          }
+        }
+
+        const keyEvents = data?.keyEvents || data?.details || [];
+        return computeHtFromDetails(keyEvents, homeId, awayId, g1, g2);
+      } catch (_) {
+        return "";
+      }
+    }
+
+    async function scanFinishedResultsFromOpenSources() {
+      if (!upcomingRows.length) {
+        showToast("В линии дня нет матчей для проверки.", "err");
+        return;
+      }
+
+      const btn = document.getElementById("scanResultsBtn");
+      const statusEl = document.getElementById("scanStatusText");
+      btn.disabled = true;
+      statusEl.textContent = "Сканирование открытых результатов и таймов...";
+
+      try {
+        const dates = [];
+        for (let offset = 0; offset <= 3; offset++) {
+          const d = new Date(Date.now() - offset * 86400000);
+          const yyyy = d.getUTCFullYear();
+          const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+          const dd = String(d.getUTCDate()).padStart(2, "0");
+          dates.push(`${yyyy}${mm}${dd}`);
+        }
+
+        const completedEvents = [];
+        for (const dt of dates) {
+          statusEl.textContent = `Проверка матчей за ${dt.slice(6, 8)}.${dt.slice(4, 6)}...`;
+          try {
+            const resp = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${dt}`);
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const events = Array.isArray(json.events) ? json.events : [];
+            events.forEach(ev => {
+              const comp = ev.competitions && ev.competitions[0];
+              if (!comp || !comp.status || !comp.status.type || !comp.status.type.completed) return;
+              const competitors = comp.competitors || [];
+              const home = competitors.find(c => c.homeAway === "home");
+              const away = competitors.find(c => c.homeAway === "away");
+              if (!home || !away) return;
+
+              const g1 = parseInt(home.score, 10);
+              const g2 = parseInt(away.score, 10);
+              if (isNaN(g1) || isNaN(g2)) return;
+
+              let htStr = "";
+              if (Array.isArray(home.linescores) && home.linescores.length > 0 && Array.isArray(away.linescores) && away.linescores.length > 0) {
+                const h1 = parseInt(home.linescores[0].value, 10);
+                const h2 = parseInt(away.linescores[0].value, 10);
+                if (!isNaN(h1) && !isNaN(h2) && g1 >= h1 && g2 >= h2) {
+                  htStr = `${h1}-${h2}/${g1 - h1}-${g2 - h2}`;
+                }
+              }
+
+              if (!htStr) {
+                htStr = computeHtFromDetails(comp.details, home.team?.id, away.team?.id, g1, g2);
+              }
+
+              completedEvents.push({
+                eventId: ev.id,
+                homeId: home.team?.id,
+                awayId: away.team?.id,
+                homeName: home.team?.displayName || home.team?.name || "",
+                awayName: away.team?.displayName || away.team?.name || "",
+                g1,
+                g2,
+                score: `${g1}-${g2}`,
+                ht: htStr
+              });
+            });
+          } catch (_) {}
+        }
+
+        let matchedCount = 0;
+        let htFilledCount = 0;
+
+        for (const row of upcomingRows) {
+          const hit = completedEvents.find(ev =>
+            teamsMatch(row["команда1"], ev.homeName) && teamsMatch(row["команда2"], ev.awayName)
+          );
+          if (hit) {
+            let finalHt = hit.ht;
+            if (!finalHt && (hit.g1 > 0 || hit.g2 > 0)) {
+              statusEl.textContent = `Загрузка таймов: ${row["команда1"]} — ${row["команда2"]}...`;
+              finalHt = await fetchHtFromSummary(hit.eventId, hit.homeId, hit.awayId, hit.g1, hit.g2);
+            }
+            if (finalHt) htFilledCount++;
+            pendingResultsMap[getMatchKey(row)] = { score: hit.score, ht: finalHt };
+            matchedCount++;
+          }
+        }
+
+        savePendingResultsMap();
+        statusEl.textContent = matchedCount > 0
+          ? `Найдено: ${matchedCount} (с таймами: ${htFilledCount}). Проверьте и нажмите «В ИСТОРИЮ».`
+          : "Новых сыгранных матчей в открытом фиде не найдено.";
+        renderDailyRadar();
+        if (matchedCount > 0) {
+          showToast(`Найдено ${matchedCount} матчей (из них с таймами: ${htFilledCount})! Проверьте и нажмите «В ИСТОРИЮ».`, "ok");
+        } else {
+          showToast("По текущим матчам линии дня завершённых игр пока не найдено.", "info");
+        }
+      } catch (e) {
+        statusEl.textContent = "";
+        showToast(`Ошибка сканера: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("scanResultsBtn").onclick = scanFinishedResultsFromOpenSources;
+
+    document.getElementById("clearScannedBtn").onclick = () => {
+      pendingResultsMap = {};
+      savePendingResultsMap();
+      document.getElementById("scanStatusText").textContent = "";
+      renderDailyRadar();
+    };
+
+    document.getElementById("commitAllScannedBtn").onclick = async () => {
+      const targets = upcomingRows.filter(r => Boolean(pendingResultsMap[getMatchKey(r)]));
+      if (!targets.length) return;
+
+      const btn = document.getElementById("commitAllScannedBtn");
+      btn.disabled = true;
+      let savedOk = 0;
+
+      for (const row of targets) {
+        const resObj = pendingResultsMap[getMatchKey(row)];
+        if (!resObj) continue;
+        const ok = await settleUpcomingRow(row, resObj.score, resObj.ht || null, true);
+        if (ok) savedOk++;
+      }
+
+      expandedDailyIndex = null;
+      rebuildPartitions();
+      dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+      document.getElementById("scanStatusText").textContent = "";
+      btn.disabled = false;
+      renderDailyRadar();
+      showToast(`В историю перенесено матчей: ${savedOk}.`, "ok");
+    };
+
+    function runManualFilter() {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+      const autoExpandX = document.getElementById("autoExpandX").checked;
+
+      const p1 = parseFloat(document.getElementById("qP1").value);
+      const x = parseFloat(document.getElementById("qX").value);
+      const p2 = parseFloat(document.getElementById("qP2").value);
+      const f1 = parseFloat(document.getElementById("qF1").value);
+      const f2 = parseFloat(document.getElementById("qF2").value);
+      const tot = parseFloat(document.getElementById("qTot").value);
+      const tm = parseFloat(document.getElementById("qTm").value);
+      const tb = parseFloat(document.getElementById("qTb").value);
+
+      const { matches, mode } = findMatchesForOdds({ p1, x, p2, f1, f2, tot, tm, tb, autoExpandX });
+      currentMatches = matches;
+      lastModeText = mode;
+      currentContextTitle = "Ручной фильтр по кэфам";
+      document.getElementById("filterModeBadge").textContent = `${mode} · Найдено: ${matches.length}`;
+
+      thead.innerHTML = `
+        <tr>
+          <th class="sticky-col-match bg-slate-800 px-3 py-2.5 font-semibold min-w-[180px] border-r border-slate-700/80">Матч</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Счёт</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Таймы</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">П1</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Х</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">П2</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Ф1(0)</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Ф2(0)</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">Тот</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">ТМ</th>
+          <th class="px-2.5 py-2.5 font-semibold text-center">ТБ</th>
+          <th class="px-2.5 py-2.5 font-semibold text-slate-400">Турнир</th>
+        </tr>
+      `;
+
+      if (!matches.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Введите кэфы в полях ниже — здесь появятся все совпадения из базы.</td></tr>`;
+        renderAnalysisPanel([], currentContextTitle, mode);
+        return;
+      }
+
+      tbody.innerHTML = matches.map((m, idx) => {
+        const sc = parseScore(m["исход"]);
+        const zBg = idx % 2 === 0 ? "bg-slate-900" : "bg-slate-800/40";
+        const cP1 = sc && sc.res === "П1" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+        const cX = sc && sc.res === "Х" ? "bg-fuchsia-600/35 text-fuchsia-200 font-bold" : "";
+        const cP2 = sc && sc.res === "П2" ? "bg-emerald-600/35 text-emerald-200 font-bold" : "";
+        return `
+          <tr class="${zBg} border-b border-slate-800/60">
+            <td class="sticky-col-match bg-slate-900 px-3 py-2 font-medium text-slate-200 border-r border-slate-800">${m["команда1"]} — ${m["команда2"]}</td>
+            <td class="px-2.5 py-2 text-center font-bold text-white">${m["исход"] || "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-400">${m["тайм1/2"] || "—"}</td>
+            <td class="px-2.5 py-2 text-center ${cP1}">${m["победа_первого"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center ${cX}">${m["ничья"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center ${cP2}">${m["победа_второго"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-300">${m["ф1_0"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-300">${m["ф2_0"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-400">${m["тотал_линия"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-300">${m["тм_кф"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-center text-slate-300">${m["тб_кф"] ?? "—"}</td>
+            <td class="px-2.5 py-2 text-slate-400">${m["турнир"] || "—"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      renderAnalysisPanel(matches, currentContextTitle, mode);
+    }
+
+    function renderAnalysisPanel(matches, title, mode) {
+      const stats = computeStats(matches);
+      document.getElementById("analysisTitle").textContent = title;
+      document.getElementById("sampleSizeBadge").textContent = `Выборка: ${stats.n}`;
+      document.getElementById("recMainBet").textContent = `Ставка: ${stats.rec}`;
+
+      if (stats.n === 0) {
+        ["statP1", "statX", "statP2", "statDC", "statTB", "statOZ", "statHT"].forEach(id => {
+          document.getElementById(id).textContent = "—";
+        });
+        document.getElementById("analysisSummary").textContent = "Нет совпадений по заданным параметрам.";
+        return;
+      }
+
+      document.getElementById("statP1").textContent = `${stats.p1Pct}% (${stats.c1})`;
+      document.getElementById("statX").textContent = `${stats.xPct}% (${stats.cx})`;
+      document.getElementById("statP2").textContent = `${stats.p2Pct}% (${stats.c2})`;
+      document.getElementById("statDC").textContent = `${stats.dc1x}% / ${stats.dcx2}%`;
+      document.getElementById("statTB").textContent = `${stats.tbPct}% (${stats.tb25})`;
+      document.getElementById("statOZ").textContent = `${stats.ozPct}% (${stats.oz})`;
+      document.getElementById("statHT").textContent = stats.ht1Pct !== null ? `${stats.ht1Pct}% (${stats.htKnown})` : "—";
+
+      const htText = stats.ht1Pct !== null ? ` Гол в 1-м тайме: <b>${stats.ht1Pct}%</b>.` : "";
+      document.getElementById("analysisSummary").innerHTML =
+        `Поиск (${mode}): найдено <b>${stats.n}</b> матчей. Топ точных счетов: <b>${stats.topScores}</b>.${htText} ` +
+        (stats.isDrawTrend
+          ? `<span class="text-fuchsia-300 font-semibold">Обнаружен ничейный тренд (${stats.xPct}% ничьих)!</span>`
+          : `Основной перевес: <b>${stats.rec}</b>.`);
+    }
+
+    function parseGoalooRaw(rawText) {
+      const text = String(rawText || "").replace(/\r/g, "");
+      if (!text.trim()) return { upcoming: [], finished: [] };
+
+      const blocks = text.split(/(?=Pinnacle\s*First)/i);
+      const matchMap = new Map();
+
+      blocks.forEach(block => {
+        if (!/^Pinnacle\s*First/i.test(block.trim())) return;
+
+        const oddsMatch = block.match(/Pinnacle\s*First\s+([0-9]+(?:\.[0-9]+)?)\s+([0-9]+(?:\.[0-9]+)?(?:\/[0-9]+(?:\.[0-9]+)?)?)\s+([0-9]+(?:\.[0-9]+)?)/i);
+        if (!oddsMatch) return;
+
+        const v1 = parseFloat(oddsMatch[1]);
+        const vMidRaw = oddsMatch[2];
+        const v2 = parseFloat(oddsMatch[3]);
+
+        const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+        let t1 = "";
+        let t2 = "";
+        let tour = "";
+        let finalScore = null;
+        let htSplit = null;
+        let kickoff = "";
+        let isFT = false;
+
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i];
+          if (/^FT$/i.test(l)) isFT = true;
+          const dtM = l.match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2})/);
+          if (dtM) kickoff = dtM[1];
+          const htM = l.match(/\((\d+-\d+)\s*,\s*(\d+-\d+)\)/);
+          if (htM) htSplit = `${htM[1]}/${htM[2]}`;
+        }
+
+        const vsLineIdx = lines.findIndex(l => /\s+vs\s+/i.test(l));
+        if (vsLineIdx !== -1) {
+          const parts = lines[vsLineIdx].split(/\s+vs\s+/i);
+          t1 = parts[0].trim();
+          t2 = (parts[1] || "").trim();
+          if (vsLineIdx > 0 && !/Pinnacle|1X2|Handicap|Over|FT|\d{2}\//i.test(lines[vsLineIdx - 1])) {
+            tour = lines[vsLineIdx - 1];
+          }
+        } else {
+          const scoreLineIdx = lines.findIndex(l => /^\d+\s*[-:]\s*\d+$/.test(l) && isFT);
+          if (scoreLineIdx >= 2) {
+            t1 = lines[scoreLineIdx - 2];
+            finalScore = lines[scoreLineIdx].replace(":", "-");
+            t2 = lines[scoreLineIdx + 1] || "";
+            if (scoreLineIdx >= 3) tour = lines[scoreLineIdx - 3];
+          }
+        }
+
+        if (!t1 || !t2) return;
+
+        const matchKey = `${t1.toLowerCase()}|${t2.toLowerCase()}`;
+        let rec = matchMap.get(matchKey);
+        if (!rec) {
+          rec = {
+            "турнир": tour || null,
+            "команда1": t1,
+            "команда2": t2,
+            "исход": null,
+            "тайм1/2": null,
+            "победа_первого": null,
+            "ничья": null,
+            "победа_второго": null,
+            "ф1_0": null,
+            "ф2_0": null,
+            "тотал_линия": null,
+            "тм_кф": null,
+            "тб_кф": null,
+            "оз_да": null,
+            _kickoff: kickoff,
+            _isFT: false
+          };
+          matchMap.set(matchKey, rec);
+        }
+
+        if (finalScore) {
+          rec["исход"] = finalScore;
+          rec["_isFT"] = true;
+          if (htSplit) rec["тайм1/2"] = htSplit;
+        }
+        if (kickoff && !rec._kickoff) rec._kickoff = kickoff;
+
+        const is1X2Tab = /1X2[\s\S]{0,40}odds/i.test(block);
+        const isAhTab = /Handicap[\s\S]{0,40}odds/i.test(block);
+        const isOuTab = /Over\/Under[\s\S]{0,40}odds/i.test(block);
+
+        if (is1X2Tab || (!isAhTab && !isOuTab && v1 >= 1.01 && v2 >= 1.01 && parseFloat(vMidRaw) >= 2.10)) {
+          const vx = parseFloat(vMidRaw);
+          if (!isNaN(vx) && vx >= 2.10 && rec["победа_первого"] === null) {
+            rec["победа_первого"] = v1;
+            rec["ничья"] = vx;
+            rec["победа_второго"] = v2;
+          }
+        } else if (isAhTab) {
+          if (rec["ф1_0"] === null) {
+            rec["ф1_0"] = v1;
+            rec["ф2_0"] = v2;
+          }
+        } else if (isOuTab) {
+          const lineParts = vMidRaw.split("/").map(Number).filter(n => !isNaN(n));
+          const totLine = lineParts.length ? lineParts.reduce((a, b) => a + b, 0) / lineParts.length : null;
+          if (rec["тотал_линия"] === null && totLine !== null) {
+            rec["тотал_линия"] = +totLine.toFixed(2);
+            rec["тб_кф"] = v1;
+            rec["тм_кф"] = v2;
+          }
+        }
+      });
+
+      const upcoming = [];
+      const finished = [];
+
+      matchMap.forEach(rec => {
+        if (rec["победа_первого"] === null || rec["ничья"] === null || rec["победа_второго"] === null) return;
+        const { _kickoff, _isFT, ...cleanRec } = rec;
+
+        if (_isFT && cleanRec["исход"]) {
+          finished.push(cleanRec);
+        } else if (!_isFT) {
+          if (_kickoff) {
+            kickoffMap[`${cleanRec["команда1"]}|${cleanRec["команда2"]}`] = _kickoff;
+          }
+          upcoming.push({ ...cleanRec, "_kickoff": _kickoff });
+        }
+      });
+
+      saveKickoffMap();
+      return { upcoming, finished };
+    }
+
+    document.getElementById("parseLocalOnlyBtn").onclick = async () => {
+      const raw = await resolveRawTextSource();
+      const { upcoming, finished } = parseGoalooRaw(raw);
+      if (!upcoming.length && !finished.length) {
+        showToast("Не удалось найти матчи с котировками Pinnacle First.", "err");
+        return;
+      }
+
+      let closedCount = 0;
+      finished.forEach(fin => {
+        const pendingMatch = upcomingRows.find(r =>
+          (r["команда1"] || "").toLowerCase() === fin["команда1"].toLowerCase() &&
+          (r["команда2"] || "").toLowerCase() === fin["команда2"].toLowerCase()
+        );
+        if (pendingMatch) {
+          pendingMatch["исход"] = fin["исход"];
+          if (fin["тайм1/2"]) pendingMatch["тайм1/2"] = fin["тайм1/2"];
+          closedCount++;
+        }
+      });
+
+      let added = 0;
+      upcoming.forEach(it => {
+        const exists = allRows.some(r => r["команда1"] === it["команда1"] && r["команда2"] === it["команда2"] && Number(r["победа_первого"]) === it["победа_первого"]);
+        if (!exists) {
+          allRows.push(it);
+          added++;
+        }
+      });
+
+      rebuildPartitions();
+      dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+      rawImportPanel.classList.add("hidden");
+      setTab("daily");
+      showToast(`Локально: +${added} в линию дня, закрыто счётом: ${closedCount}.`, "ok");
+    };
+
+    document.getElementById("parseAndSaveRawBtn").onclick = async () => {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+      if (!ref || !key) {
+        showToast("Сначала укажите Project Ref и Anon Public Key.", "err");
+        return;
+      }
+      const raw = await resolveRawTextSource();
+      const { upcoming, finished } = parseGoalooRaw(raw);
+      if (!upcoming.length && !finished.length) {
+        showToast("Не удалось найти матчи с котировками Pinnacle First.", "err");
+        return;
+      }
+
+      const statusEl = document.getElementById("rawParseStatus");
+      let closedCount = 0;
+      let insertedUpcomingCount = 0;
+      let insertedFinishedCount = 0;
+
+      try {
+        const baseUrl = `https://${ref}.supabase.co/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B`;
+
+        const toInsertFinished = [];
+        for (const fin of finished) {
+          const pendingMatch = upcomingRows.find(r =>
+            (r["команда1"] || "").toLowerCase() === fin["команда1"].toLowerCase() &&
+            (r["команда2"] || "").toLowerCase() === fin["команда2"].toLowerCase()
+          );
+
+          if (pendingMatch) {
+            const patchBody = { "исход": fin["исход"] };
+            if (fin["тайм1/2"]) patchBody["тайм1/2"] = fin["тайм1/2"];
+            if (fin["ф1_0"] != null && pendingMatch["ф1_0"] == null) patchBody["ф1_0"] = fin["ф1_0"];
+            if (fin["ф2_0"] != null && pendingMatch["ф2_0"] == null) patchBody["ф2_0"] = fin["ф2_0"];
+            if (fin["тотал_линия"] != null && pendingMatch["тотал_линия"] == null) patchBody["тотал_линия"] = fin["тотал_линия"];
+            if (fin["тм_кф"] != null && pendingMatch["тм_кф"] == null) patchBody["тм_кф"] = fin["тм_кф"];
+            if (fin["тб_кф"] != null && pendingMatch["тб_кф"] == null) patchBody["тб_кф"] = fin["тб_кф"];
+
+            const params = new URLSearchParams();
+            if (pendingMatch.id !== undefined && pendingMatch.id !== null) {
+              params.append("id", `eq.${pendingMatch.id}`);
+            } else {
+              params.append("команда1", `eq.${pendingMatch["команда1"]}`);
+              params.append("команда2", `eq.${pendingMatch["команда2"]}`);
+              params.append("победа_первого", `eq.${pendingMatch["победа_первого"]}`);
+            }
+            const patchRes = await fetch(`${baseUrl}?${params.toString()}`, {
+              method: "PATCH",
+              headers: {
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify(patchBody)
+            });
+            if (patchRes.ok) {
+              Object.assign(pendingMatch, patchBody);
+              closedCount++;
+            }
+          } else {
+            const existsInHistory = historyRows.some(r =>
+              (r["команда1"] || "").toLowerCase() === fin["команда1"].toLowerCase() &&
+              (r["команда2"] || "").toLowerCase() === fin["команда2"].toLowerCase() &&
+              r["исход"] === fin["исход"]
+            );
+            if (!existsInHistory) {
+              toInsertFinished.push(fin);
+            }
+          }
+        }
+
+        const toInsertUpcoming = [];
+        for (const it of upcoming) {
+          const existingRow = allRows.find(r =>
+            r["команда1"] === it["команда1"] &&
+            r["команда2"] === it["команда2"] &&
+            Number(r["победа_первого"]) === it["победа_первого"]
+          );
+
+          if (existingRow) {
+            const patchOdds = {};
+            if (it["ф1_0"] != null && existingRow["ф1_0"] == null) patchOdds["ф1_0"] = it["ф1_0"];
+            if (it["ф2_0"] != null && existingRow["ф2_0"] == null) patchOdds["ф2_0"] = it["ф2_0"];
+            if (it["тотал_линия"] != null && existingRow["тотал_линия"] == null) patchOdds["тотал_линия"] = it["тотал_линия"];
+            if (it["тм_кф"] != null && existingRow["тм_кф"] == null) patchOdds["тм_кф"] = it["тм_кф"];
+            if (it["тб_кф"] != null && existingRow["тб_кф"] == null) patchOdds["тб_кф"] = it["тб_кф"];
+
+            if (Object.keys(patchOdds).length > 0) {
+              const params = new URLSearchParams();
+              if (existingRow.id !== undefined && existingRow.id !== null) {
+                params.append("id", `eq.${existingRow.id}`);
+              } else {
+                params.append("команда1", `eq.${existingRow["команда1"]}`);
+                params.append("команда2", `eq.${existingRow["команда2"]}`);
+                params.append("победа_первого", `eq.${existingRow["победа_первого"]}`);
+              }
+              const patchRes = await fetch(`${baseUrl}?${params.toString()}`, {
+                method: "PATCH",
+                headers: {
+                  apikey: key,
+                  Authorization: `Bearer ${key}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify(patchOdds)
+              });
+              if (patchRes.ok) {
+                Object.assign(existingRow, patchOdds);
+              }
+            }
+          } else {
+            const { _kickoff, ...dbCols } = it;
+            toInsertUpcoming.push(dbCols);
+          }
+        }
+
+        const combinedInserts = [...toInsertUpcoming, ...toInsertFinished];
+        if (combinedInserts.length > 0) {
+          statusEl.textContent = `Запись ${combinedInserts.length} новых матчей в Supabase...`;
+          const res = await fetch(baseUrl, {
+            method: "POST",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation"
+            },
+            body: JSON.stringify(combinedInserts)
+          });
+          if (!res.ok) throw new Error(await res.text());
+          const inserted = await res.json();
+          allRows = allRows.concat(inserted);
+          insertedUpcomingCount = toInsertUpcoming.length;
+          insertedFinishedCount = toInsertFinished.length;
+        }
+
+        rebuildPartitions();
+        dbStatusEl.textContent = `В базе ${allRows.length} матчей (история: ${historyRows.length} · линия дня: ${upcomingRows.length})`;
+        statusEl.textContent = "";
+        rawImportPanel.classList.add("hidden");
+        setTab("daily");
+        showToast(`Синхронизация завершена: закрыто из линии ${closedCount}, добавлено в линию ${insertedUpcomingCount}, новых в историю ${insertedFinishedCount}.`, "ok");
+      } catch (e) {
+        statusEl.textContent = "";
+        showToast(`Ошибка синхронизации: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("saveNewMatchBtn").onclick = async () => {
+      const ref = extractRef(sbRefEl.value);
+      const key = sbKeyEl.value.trim();
+      if (!ref || !key) {
+        showToast("Сначала укажите Project Ref и Anon Public Key.", "err");
+        return;
+      }
+      const t1 = document.getElementById("addTeam1").value.trim();
+      const t2 = document.getElementById("addTeam2").value.trim();
+      if (!t1 || !t2) {
+        showToast("Введите названия Команды 1 и Команды 2.", "err");
+        return;
+      }
+
+      const numOrNull = id => {
+        const v = parseFloat(document.getElementById(id).value);
+        return isNaN(v) ? null : v;
+      };
+
+      const payload = {
+        "команда1": t1,
+        "команда2": t2,
+        "турнир": document.getElementById("addTour").value.trim() || null,
+        "исход": document.getElementById("addScore").value.trim() || null,
+        "тайм1/2": document.getElementById("addHt").value.trim() || null,
+        "победа_первого": numOrNull("addP1"),
+        "ничья": numOrNull("addX"),
+        "победа_второго": numOrNull("addP2"),
+        "ф1_0": numOrNull("addF1"),
+        "ф2_0": numOrNull("addF2"),
+        "тотал_линия": numOrNull("addTotLine"),
+        "тм_кф": numOrNull("addTm"),
+        "тб_кф": numOrNull("addTb"),
+        "оз_да": numOrNull("addOz")
+      };
+
+      try {
+        const url = `https://${ref}.supabase.co/rest/v1/%D0%BA%D0%BE%D1%8D%D1%84%D1%84%D0%B8%D1%86%D0%B8%D0%B5%D0%BD%D1%82%D1%8B`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const inserted = await res.json();
+        if (Array.isArray(inserted) && inserted.length) {
+          allRows.push(inserted[0]);
+          rebuildPartitions();
+        }
+        showToast(`Матч ${t1} — ${t2} добавлен!`, "ok");
+        addMatchPanel.classList.add("hidden");
+        renderActiveView();
+      } catch (e) {
+        showToast(`Ошибка записи: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("copyPromptBtn").onclick = () => {
+      const lines = currentMatches.slice(0, 30).map(r =>
+        `${r["команда1"]} - ${r["команда2"]} | Счёт: ${r["исход"] || "?"} (${r["тайм1/2"] || "?"}) | 1X2: ${r["победа_первого"]}/${r["ничья"]}/${r["победа_второго"]} | Ф(0): ${r["ф1_0"] ?? "-"}/${r["ф2_0"] ?? "-"} | Тот(${r["тотал_линия"] ?? "-"}): ${r["тм_кф"] ?? "-"}/${r["тб_кф"] ?? "-"}`
+      );
+      const text = `Разбери матч по моей базе (Pinnacle First):\nКонтекст: ${currentContextTitle}\nРежим поиска: ${lastModeText} (N=${currentMatches.length})\n\nСовпадения из базы:\n${lines.join("\n")}`;
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("Данные скопированы — вставьте в чат для разбора.", "ok");
+    };
+
+    ["qP1", "qX", "qP2", "qF1", "qF2", "qTot", "qTm", "qTb"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (activeTab !== "manual") {
+          setTab("manual");
+        } else {
+          runManualFilter();
+        }
+      });
+    });
+
+    document.getElementById("autoExpandX").addEventListener("change", renderActiveView);
+    document.getElementById("onlyPriorityCheck").addEventListener("change", renderActiveView);
+    document.getElementById("onlyDrawTrendCheck").addEventListener("change", renderActiveView);
+    document.getElementById("searchBtn").onclick = () => setTab("manual");
+    document.getElementById("clearBtn").onclick = () => {
+      ["qP1", "qX", "qP2", "qF1", "qF2", "qTot", "qTm", "qTb"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      setTab("daily");
+    };
+
+    window.addEventListener("load", () => {
+      if (sbRefEl.value && sbKeyEl.value) {
+        loadDatabase();
+      }
+    });
+  </script>
+</body>
+</html>
